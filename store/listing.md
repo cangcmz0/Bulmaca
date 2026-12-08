@@ -9,7 +9,7 @@ Play Console → **Büyüme → Mağaza varlığı → Ana mağaza girişi**. Va
 **App name** (max 30): `Patikaç: Cat Puzzle`
 
 **Short description** (max 80):
-`Free the cats in the right order! 40,000 cute, brain-teasing puzzle levels.`
+`Free the cats in the right order! 100,000 cute, brain-teasing puzzle levels.`
 
 **Full description:**
 
@@ -22,7 +22,7 @@ Sounds easy? Wait until the spinners show up.
 😴 SLEEPY CATS hide which way they face until you tap them awake.
 😰 SCAREDY CATS run backwards, away from where they look. Your brain will want to argue.
 
-★ 40,000 hand-tuned levels that get harder all the way, and Master Mode after that
+★ 100,000 hand-tuned levels that get harder all the way, and Master Mode after that
 ★ Every level is guaranteed solvable
 ★ Hard and Boss levels against the clock
 ★ Daily Puzzle with streaks
@@ -41,7 +41,7 @@ Free to play. Contains optional ads and in-app purchases (no ads, hint packs).
 **Uygulama adı** (en fazla 30): `Patikaç: Kedi Bulmacası`
 
 **Kısa açıklama** (en fazla 80):
-`Kedileri doğru sırayla kaçır! 40.000 bölümlük beyin yakan sevimli bulmaca.`
+`Kedileri doğru sırayla kaçır! 100.000 bölümlük beyin yakan sevimli bulmaca.`
 
 **Tam açıklama:**
 
@@ -54,7 +54,7 @@ Kolay mı sandın? Fırıldaklar gelene kadar bekle.
 😴 UYKUCU KEDİLER, sen dokunup uyandırana kadar hangi yöne baktıklarını saklar.
 😰 KORKAK KEDİLER, baktıkları yönün TERSİNE, geri geri kaçar. Beynin itiraz edecek.
 
-★ Sonuna kadar zorlaşan 40.000 bölüm, ardından Usta Modu
+★ Sonuna kadar zorlaşan 100.000 bölüm, ardından Usta Modu
 ★ Her bölümün çözümü garantili
 ★ Süreye karşı Zor ve Boss bölümleri
 ★ Seri tutan Günün Bulmacası

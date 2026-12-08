@@ -59,9 +59,12 @@ let levelStartedAt = 0;
 
 // ---------------------------------------------------------------- screens
 
-/** Levels past 8000 are "Master Mode" so the advertised count stays honest. */
+/** 100000 → "100.000" in Turkish, "100,000" in English. */
+const fmt = (n: number): string => n.toLocaleString(LANG === 'tr' ? 'tr-TR' : 'en-US');
+
+/** Levels past the official count are "Master Mode" so the advertised count stays honest. */
 function levelName(n: number): string {
-  return n > TOTAL_LEVELS ? `${t('master')} ${n - TOTAL_LEVELS}` : `${t('level')} ${n}`;
+  return n > TOTAL_LEVELS ? `${t('master')} ${fmt(n - TOTAL_LEVELS)}` : `${t('level')} ${fmt(n)}`;
 }
 
 function showScreen(id: 'home' | 'game'): void {
@@ -81,7 +84,7 @@ function refreshHome(): void {
   const totalStars = Object.values(data.stars).reduce((a, b) => a + b, 0);
   $('stars-chip').textContent = `⭐ ${totalStars}`;
   // Progress card: the bar fills towards the next boss, a goal that is always close.
-  $('pc-level').textContent = n <= TOTAL_LEVELS ? `${levelName(n)} / ${TOTAL_LEVELS}` : levelName(n);
+  $('pc-level').textContent = n <= TOTAL_LEVELS ? `${levelName(n)} / ${fmt(TOTAL_LEVELS)}` : levelName(n);
   const toBoss = Math.ceil(n / 10) * 10 - n;
   $('pc-next').textContent = toBoss === 0 ? t('bossNext') : t('bossIn').replace('{n}', String(toBoss));
   $('pc-fill').style.width = `${(((n - 1) % 10) / 9) * 100}%`;
@@ -325,8 +328,7 @@ function finishWin(): void {
   const secs = Math.round((performance.now() - levelStartedAt) / 1000);
   const statsLine = `⏱ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} · ${state.mistakes} ${t('mistakesWord')}`;
   renderer.celebrate(boss || perfect);
-  sfx.win();
-  if (perfect) window.setTimeout(() => sfx.win(), 380);
+  sfx.win(perfect);
   if (isDaily) {
     const today = todayKey();
     if (data.dailyDone !== today) {
@@ -573,6 +575,8 @@ $('hint-btn').addEventListener('click', () => {
           data.hints += MONET.rewardedHints;
           save(data);
           renderHints();
+          // they watched for a hint: show it right away instead of making them tap again
+          if (state && !state.won) $('hint-btn').click();
         }
       },
     },
@@ -655,7 +659,7 @@ function skipLevel(n: number): void {
 }
 
 function shouldOfferStarter(n: number): boolean {
-  return !isDaily && n >= 15 && data.wins >= 12 && !data.noAds && store.available() &&
+  return !isDaily && n >= 15 && data.wins >= 12 && !data.noAds && store.available() && !!store.price('starter_pack') &&
     !data.purchased.includes('starter_pack') && Date.now() - data.starterShownAt > 3 * 86400000;
 }
 
@@ -673,8 +677,10 @@ function showNotice(text: string, ms = 1800, ok = false): void {
   window.setTimeout(() => notice.classList.add('hidden'), ms);
 }
 
-function openShop(): void {
+async function openShop(): Promise<void> {
   sfx.click();
+  // the game may have started offline: try Google Play again before giving up
+  if (!store.available()) await store.init();
   if (!store.available()) {
     openModal('<span class="big-emoji">🛒</span>', t('shop'), t('shopUnavailable'), [{ label: t('close'), primary: true, run: closeModal }]);
     return;
@@ -684,6 +690,8 @@ function openShop(): void {
   for (const it of CATALOG) {
     // Remove Ads and the starter pack disappear once ads are gone.
     if (!it.consumable && (data.noAds || data.purchased.includes(it.id))) continue;
+    // a product Play didn't return (not set up yet, or not sold in this country) can't be bought
+    if (!store.price(it.id)) continue;
     const name = productName(it);
     const badge = it.badge ? `<span class="badge-tag">${badgeText[it.badge]}</span>` : '';
     actions.push({
@@ -731,7 +739,7 @@ async function restorePurchases(manual: boolean): Promise<void> {
   if (manual) showNotice(t('restored'), 1800, true);
 }
 
-$('shop-btn').addEventListener('click', () => { sfx.unlock(); openShop(); });
+$('shop-btn').addEventListener('click', () => { sfx.unlock(); void openShop(); });
 
 function goHome(): void {
   closeModal();
@@ -782,6 +790,8 @@ if (Capacitor.isNativePlatform()) {
       // Back closes a card only when it has a harmless way out (settings, offers, intros).
       const title = $('modal-title').textContent ?? '';
       const blocking = [t('trappedTitle'), t('loseTitle'), t('timeUpTitle')].includes(title);
+      // On a win card, back means "I'm done": go home rather than strand them on an empty board.
+      if (state?.won) { goHome(); return; }
       if (!blocking) { closeModal(); return; }
       if (state) { closeModal(); startLevel(state.level.number); }
       return;
@@ -875,6 +885,7 @@ if (params.get('debug') === '1') {
   (window as unknown as Record<string, unknown>).__kk = {
     get state() { return state; },
     renderer,
+    sfx,
     start: (n: number) => startLevel(n),
   };
 }

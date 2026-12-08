@@ -10,7 +10,7 @@ const { chromium, devices } = require('playwright');
   await p.goto('http://localhost:4173/?debug=1');
   await p.evaluate(() => localStorage.setItem('kedi-kacisi-save-v1', JSON.stringify({ seenKinds: ['spin','sleepy','scared'], hints: 999 })));
   await p.goto('http://localhost:4173/?debug=1');
-  const levels = [3, 8, 9, 15, 25, 26, 33, 47, 60, 99, 120, 250, 500, 1000, 2500, 5000, 12000, 20000, 33333, 39999];
+  const levels = [3, 8, 9, 15, 25, 26, 33, 47, 60, 99, 120, 250, 500, 1000, 2500, 5000, 12000, 20000, 33333, 39999, 60000, 85000, 99999, 100000];
   const report = { mismatch: {}, scaredFlip: 0, scaredSame: 0 };
   for (const n of levels) {
     await p.evaluate((n) => window.__kk.start(n), n);

@@ -81,6 +81,12 @@
 - Gizlilik politikasına iletişim e-postası ve satın alma bölümü eklendi
 - Mağaza görselleri, ekran görüntüleri ve videolar yeni isimle yeniden üretildi
 
+## ✅ v1.4.0: Gerçek kedi sesleri, 100.000 bölüm
+- **Gerçek kedi sesleri:** sentezlenmiş miyavlar yerine 13 gerçek kedi kaydı (Freesound, CC0). Kırpıldı, gürültüsü alındı, alçak geçiren filtreyle yumuşatıldı, ses seviyeleri eşitlendi. Her kedi renginin kendi iki sesi var, tekrarlar küçük perde farkıyla çalıyor. Kaynaklar `CREDITS.md`'de.
+- **100.000 bölüm:** zorluk eğrisi 100.000'e yayıldı; ilk bölümler aynı zorlukta, zirve 100.000'de. Bölüm sayısı "100.000" diye biçimlendiriliyor.
+- **Fiyatlar (Türkiye):** başlangıç ₺109,99, reklamsız ₺89,99, ipucu paketleri ₺29,99 / ₺79,99 / ₺179,99. USD fiyatları aynı.
+- **Düzeltmeler:** mağazada Play'den fiyatı gelmeyen ürünler boş fiyatla görünüyordu (artık gizleniyor); oyun internetsiz açılınca mağaza hep "kullanılamıyor" kalıyordu (mağaza açılınca yeniden deneniyor); final kartı "8000 seviye" diyordu; ödüllü reklamla alınan ipucu hemen gösterilmiyordu; kazanma kartında geri tuşu oyuncuyu boş tahtada bırakıyordu; kusursuz bitişte kazanma sesi iki kez üst üste çalıyordu.
+
 ## ⏭ Sonraki
 - Analitik (Firebase): D1/D7 tutma oranı, seviye bazında takılma noktaları
 - Uygulama içi değerlendirme isteği (In-App Review)

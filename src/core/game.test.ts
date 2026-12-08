@@ -16,7 +16,7 @@ describe('GameState', () => {
   });
 
   it('can be finished by always following hints, with no mistakes, with every cat kind', () => {
-    for (const n of [3, 8, 17, 33, 55, 84, 120, 777, 7994, 39990]) {
+    for (const n of [3, 8, 17, 33, 55, 84, 120, 777, 7994, 39990, 99990]) {
       const g = new GameState(generateLevel(n));
       let guard = 5000;
       while (!g.won && guard-- > 0) {

@@ -26,7 +26,7 @@ interface Params {
 }
 
 /** The game's official level count. Difficulty is tuned to keep rising all the way to here. */
-export const TOTAL_LEVELS = 40000;
+export const TOTAL_LEVELS = 100000;
 
 /** Largest board that still reads well on a phone held upright. */
 export const MAX_W = 9;
@@ -46,9 +46,9 @@ export function kindFor(n: number): LevelKind {
 }
 
 /**
- * Difficulty rises on a log scale across all 8000 levels: quick growth early (board size hits the
- * phone cap around level 150), then a slow, steady squeeze, with deeper chains and tighter clocks,
- * that only peaks at the final level. Levels past 8000 keep generating at peak difficulty.
+ * Difficulty rises on a log scale across all 100,000 levels: quick growth early (board size hits
+ * the phone cap around level 150), then a slow, steady squeeze, with deeper chains and tighter
+ * clocks, that only peaks at the final level. Master Mode levels after that stay at the peak.
  */
 export function paramsFor(n: number): Params {
   const kind = kindFor(n);
@@ -59,8 +59,8 @@ export function paramsFor(n: number): Params {
   // Every level after the two tutorials gets hardened: no more "tap anything and win" boards.
   let harden = n < 3 ? 0 : Math.min(4000, Math.round(60 + 12 * n));
   let secPerCat = 0;
-  // 0.39 at level 3, 0.44 at 20, 0.50 at 100, 0.60 at 1000, 0.76 at 40000
-  let chain = 0.36 + 0.031 * Math.log2(1 + m / 5);
+  // 0.39 at level 3, 0.43 at 20, 0.48 at 100, 0.58 at 1000, 0.73 at 40000, 0.76 at 100000
+  let chain = 0.36 + 0.028 * Math.log2(1 + m / 5);
   let free = 0; // extra allowance of cats that can leave at the very start
 
   if (kind === 'easy') {
@@ -84,8 +84,8 @@ export function paramsFor(n: number): Params {
   }
 
   // Timers start once players know the game and tighten until the last level: 4.2 s per cat at
-  // the start, ~2.9 s at level 1000, 1.6 s at level 40000.
-  const tight = 4.2 - 0.25 * Math.log2(1 + m / 30);
+  // the start, ~3.1 s at level 1000, 1.9 s at level 40000, 1.6 s at level 100000.
+  const tight = 4.2 - 0.222 * Math.log2(1 + m / 30);
   if ((kind === 'hard' || kind === 'boss') && n >= 20) secPerCat = kind === 'boss' ? tight * 1.15 : tight;
   else if (kind === 'normal' && n >= 150) secPerCat = tight * 1.6;
 
@@ -302,7 +302,7 @@ export function specialsFor(n: number, kind: LevelKind, cats: number): Record<Ex
 /** Share of random-tapping players that should get stuck: how much planning a level demands. */
 export function stuckTargetFor(n: number, kind: LevelKind): number {
   const m = Math.min(n, TOTAL_LEVELS);
-  let t = 0.25 + 0.048 * Math.log2(1 + m / INTRO.spin); // 0.30 at 8, 0.6 at ~1300, 0.84 at 40000
+  let t = 0.25 + 0.0434 * Math.log2(1 + m / INTRO.spin); // 0.29 at 8, 0.6 at ~2000, 0.84 at 100000
   if (kind === 'easy') t -= 0.15;
   if (kind === 'hard') t += 0.08;
   if (kind === 'boss') t += 0.12;

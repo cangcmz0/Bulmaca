@@ -40,7 +40,7 @@ describe('generateLevel', () => {
   it('demands planning: random tapping gets stuck more often as levels rise', () => {
     const early = avg(9, 40, (l) => l.meta!.stuckRate);
     const mid = avg(1001, 1100, (l) => l.meta!.stuckRate, 4);
-    const late = avg(30001, 30200, (l) => l.meta!.stuckRate, 8);
+    const late = avg(80001, 80200, (l) => l.meta!.stuckRate, 8);
     expect(early).toBeGreaterThan(0.1);
     expect(mid).toBeGreaterThan(early);
     expect(late).toBeGreaterThan(mid);
@@ -54,13 +54,13 @@ describe('generateLevel', () => {
     const chain = (from: number) => avg(from, from + 9, (l) => l.meta!.depth / l.cats.length);
     const perCat = (n: number) => { const l = generateLevel(n); return l.timeLimit! / l.cats.length; };
     expect(chain(5001)).toBeGreaterThan(chain(501));
-    expect(chain(39991)).toBeGreaterThan(chain(10001));
-    expect(perCat(39994)).toBeLessThan(perCat(3994));
+    expect(chain(99991)).toBeGreaterThan(chain(10001));
+    expect(perCat(99994)).toBeLessThan(perCat(3994));
     expect(kindFor(TOTAL_LEVELS)).toBe('boss');
   });
 
   it('generates very high levels quickly and winnably', () => {
-    for (const n of [1000, 9999, 39999, 123456, 1000000]) {
+    for (const n of [1000, 9999, 39999, 99999, 123456, 1000000]) {
       const t0 = performance.now();
       const l = generateLevel(n);
       expect(performance.now() - t0).toBeLessThan(2500);

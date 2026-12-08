@@ -2,8 +2,8 @@
 
 A cute puzzle game for Android and the web. Each cat faces one direction. Tap a cat and it runs that way. If another cat is in the way it bumps and you lose a life, so you have to free the cats in the right order.
 
-- **40,000 levels, harder all the way:** a generator makes them and a solver checks every board is solvable. The same level number always gives the same board. Past 40,000, Master Mode keeps generating at peak difficulty.
-- **No art or audio files:** the cats are drawn in code and the sounds are synthesised with WebAudio.
+- **100,000 levels, harder all the way:** a generator makes them and a solver checks every board is solvable. The same level number always gives the same board. Past 100,000, Master Mode keeps generating at peak difficulty.
+- **Tiny assets:** the cats are drawn in code and the music and UI sounds are synthesised with WebAudio; the cat voices are 13 short CC0 recordings (~85 KB, see CREDITS.md).
 - **Monetisation is already in the game flow:** a rewarded ad gives a life or hints, and interstitials appear after level 10, at most every 3 levels. In the web build, ads are a test overlay.
 - **Daily puzzle with streaks.** UI in Turkish and English, picked automatically.
 
