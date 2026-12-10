@@ -143,7 +143,7 @@ function startLevel(n: number): void {
   const level = isDaily ? dailyLevel(dailyDate) : generateLevel(n);
   state = new GameState(level);
   winPending = false;
-  sfx.newLevel();
+  sfx.newLevel(level.number);
   // a different room every time a level starts
   const theme = nextTheme();
   applyTheme(theme);

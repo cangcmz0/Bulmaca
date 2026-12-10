@@ -1,7 +1,8 @@
 import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { MusicPlayer } from './music';
-import { grumpyMrrow, happyMew, tone } from './synth';
+import { bell, grumpyMrrow, happyMew, tone } from './synth';
+import { midiHz, TapTune } from './tune';
 
 /**
  * Real cat voices: short CC0 recordings of real cats (see CREDITS.md). Each call is cut whole with
@@ -14,9 +15,8 @@ const SAMPLE_URLS = import.meta.glob('../assets/sfx/{mew03,mrr1,happy1,trill1,sa
 const sampleName = (path: string): string => path.replace(/^.*\//, '').replace(/\.mp3$/, '');
 
 /**
- * One voice per event, always the same recording: players found a different cat on every tap
- * confusing, so the game has one signature meow (the shortest, softest call) and one sound each
- * for a bump, a win, a wake-up and a loss.
+ * One cat voice per event, always the same recording (a different cat on every tap was
+ * confusing). Escaping cats don't meow at all: each one plays the next note of a tune (tune.ts).
  */
 export const VOICE = {
   meow: 'mew03',
@@ -40,6 +40,9 @@ class Sfx {
   private loading = false;
   private ctx: AudioContext | null = null;
   private sfxBus: GainNode | null = null;
+  /** The tap tunes go through a soft echo so the notes ring like a music box. */
+  private tuneBus: GainNode | null = null;
+  private tune = new TapTune();
   private musicBus: GainNode | null = null;
   private music: MusicPlayer | null = null;
   enabled = true;
@@ -85,6 +88,20 @@ class Sfx {
     this.sfxBus = this.ctx.createGain();
     this.sfxBus.gain.value = 0.6;
     this.sfxBus.connect(master);
+    this.tuneBus = this.ctx.createGain();
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 4200;
+    const echo = this.ctx.createDelay(1);
+    echo.delayTime.value = 0.24;
+    const fb = this.ctx.createGain();
+    fb.gain.value = 0.22;
+    const wet = this.ctx.createGain();
+    wet.gain.value = 0.22;
+    this.tuneBus.connect(lp).connect(this.sfxBus);
+    lp.connect(echo);
+    echo.connect(fb).connect(echo);
+    echo.connect(wet).connect(this.sfxBus);
     this.musicBus = this.ctx.createGain();
     this.musicBus.gain.value = 0.4; // music sits well under the cats
     this.musicBus.connect(master);
@@ -168,19 +185,30 @@ class Sfx {
     return { ctx: this.ctx, out: this.sfxBus };
   }
 
-  /** A new level starts (kept for callers; the voice no longer changes between levels). */
-  newLevel(): void {
-    /* nothing to reset */
+  /** A new level starts its own tune from the first note. */
+  newLevel(level = 1): void {
+    this.tune.reset(level);
   }
 
-  /** A cat is tapped and runs off: the signature meow, every time, right on the tap. */
+  /**
+   * A cat is tapped and runs off: the next note of the level's tune, right on the tap, with a soft
+   * bass note every four. Clearing a level plays a little song.
+   */
   escape(): void {
     const a = this.ready();
-    if (!a) return;
-    if (!this.meow(VOICE.meow, 0.42, 1)) happyMew(a.ctx, a.out, a.ctx.currentTime, SYNTH_COAT, 1);
+    if (!a || !this.tuneBus) return;
+    const t = a.ctx.currentTime;
+    const n = this.tune.next();
+    bell(a.ctx, this.tuneBus, t, midiHz(n.note), 0.3);
+    if (n.bass !== null) {
+      tone(a.ctx, this.tuneBus, t, midiHz(n.bass), 1.1, 'sine', 0.16);
+      tone(a.ctx, this.tuneBus, t, midiHz(n.bass + 12), 0.7, 'triangle', 0.05);
+    }
+    // the end of a tune: a light echo of its last note an octave up
+    if (n.last) bell(a.ctx, this.tuneBus, t + 0.14, midiHz(n.note + 12), 0.12, 0.9);
   }
 
-  /** The cat crosses the board edge: silent, the tap already meowed. */
+  /** The cat crosses the board edge: silent, the tap already played its note. */
   leave(_coat: number): void {
     /* one tap, one sound */
   }
@@ -214,18 +242,22 @@ class Sfx {
     if (a) tone(a.ctx, a.out, a.ctx.currentTime, 740, 0.06, 'sine', 0.18, 520);
   }
 
-  /** Level done: a short chime and a happy cat; a perfect run adds a sparkle and a contented purr. */
+  /**
+   * Level done: the tune resolves with an F major arpeggio (the home chord) and a happy cat; a
+   * perfect run adds a sparkle and a contented purr.
+   */
   win(perfect = false): void {
     const a = this.ready();
     if (!a) return;
     const t = a.ctx.currentTime;
-    [523, 659, 784, 1047].forEach((f, i) => tone(a.ctx, a.out, t + i * 0.09, f, 0.22, 'triangle', 0.24));
-    tone(a.ctx, a.out, t + 0.36, 1568, 0.4, 'sine', 0.14);
+    const bus = this.tuneBus ?? a.out;
+    [77, 81, 84, 89].forEach((m, i) => bell(a.ctx, bus, t + i * 0.1, midiHz(m), i === 3 ? 0.26 : 0.2, 1.1));
+    tone(a.ctx, bus, t, midiHz(53), 1.4, 'sine', 0.16);
     if (perfect) {
-      [2093, 2637, 3136].forEach((f, i) => tone(a.ctx, a.out, t + 0.5 + i * 0.07, f, 0.25, 'sine', 0.06));
+      [93, 96, 101].forEach((m, i) => bell(a.ctx, bus, t + 0.5 + i * 0.07, midiHz(m), 0.06, 0.5));
       this.play(VOICE.purr, t + 0.9, 0.45);
     }
-    // let the last cat's meow finish before the happy one
+    // the happy meow comes in after the arpeggio (and after a bump's grumble, if one is still sounding)
     const at = Math.max(t + 0.45, t + 0.75 - (performance.now() - this.lastMew) / 1000);
     if (!this.play(VOICE.happy, at, 0.4)) happyMew(a.ctx, a.out, at, SYNTH_COAT, 1.1);
   }

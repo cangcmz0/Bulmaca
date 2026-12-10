@@ -193,3 +193,13 @@ export function pluck(ctx: Ctx, out: AudioNode, t: number, freq: number, vol: nu
   tone(ctx, out, t, freq, len, 'sine', vol);
   tone(ctx, out, t, freq * 3.01, len * 0.12, 'sine', vol * 0.12);
 }
+
+/**
+ * A soft music-box / marimba note for the tap tunes: a round fundamental, a quick octave shimmer
+ * and a faint bell partial, so a run of taps sounds like a melody, not like clicks.
+ */
+export function bell(ctx: Ctx, out: AudioNode, t: number, freq: number, vol: number, len = 1.2): void {
+  tone(ctx, out, t, freq, len, 'sine', vol);
+  tone(ctx, out, t, freq * 2, len * 0.4, 'sine', vol * 0.25);
+  tone(ctx, out, t, freq * 3.99, len * 0.1, 'sine', vol * 0.07);
+}

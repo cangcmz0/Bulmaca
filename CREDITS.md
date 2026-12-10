@@ -2,7 +2,7 @@
 
 ## Cat sounds
 
-Every cat voice in `src/assets/sfx/` is a recording of a real cat from [Freesound](https://freesound.org), released by its author under **CC0 1.0** (public domain dedication). Attribution is not required; we list the sources with thanks. Each call was cut whole with its natural tail, given a high-pass and a light de-noise, its harsh 3–5 kHz edge softened, and its loudness matched to the others. The game plays one fixed voice per event: `mew03` (tap), `mrr1` (bump), `happy1` (win), `trill1` (wake), `sad1` (lose) and `purr1` (perfect win); the other files are kept in the repository but not bundled.
+Every cat voice in `src/assets/sfx/` is a recording of a real cat from [Freesound](https://freesound.org), released by its author under **CC0 1.0** (public domain dedication). Attribution is not required; we list the sources with thanks. Each call was cut whole with its natural tail, given a high-pass and a light de-noise, its harsh 3–5 kHz edge softened, and its loudness matched to the others. The game plays one fixed voice per event: `mew03` (home-screen cats), `mrr1` (bump), `happy1` (win), `trill1` (wake), `sad1` (lose) and `purr1` (perfect win); the other files are kept in the repository but not bundled.
 
 | File | Use | Freesound sound | Author | License |
 |---|---|---|---|---|

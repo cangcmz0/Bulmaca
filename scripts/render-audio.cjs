@@ -1,6 +1,6 @@
 // Renders game audio offline (the game's own music code and cat recordings) to WAV files.
 // Needs `npx vite --port 5173`. Usage: node scripts/render-audio.cjs <kind> <seconds> <out.wav> [seed]
-//   kind: music | meows | soundtrack (music with escape mews sprinkled in)
+//   kind: music | meows | soundtrack (music with the game's tap tune and events, see [events])
 const { chromium } = require('playwright');
 const fs = require('fs');
 
@@ -23,27 +23,44 @@ function wav(chL, chR, rate) {
   await p.goto('http://localhost:5173/');
   const res = await p.evaluate(async ({ kind, secs, events }) => {
     const { MusicComposer } = await import('/src/platform/music.ts');
-    const { tone, swish } = await import('/src/platform/synth.ts');
-    const { COAT_MEWS, GRUMPY, HAPPY } = await import('/src/platform/audio.ts');
+    const { tone, bell } = await import('/src/platform/synth.ts');
+    const { VOICE } = await import('/src/platform/audio.ts');
+    const { TapTune, midiHz } = await import('/src/platform/tune.ts');
     const rate = 44100, len = Math.ceil(+secs * rate);
     const ctx = new OfflineAudioContext(2, len, rate);
     // the same real cat recordings the game plays (src/assets/sfx, see CREDITS.md)
     const S = {};
-    const names = [...new Set([...COAT_MEWS.flat(), ...GRUMPY, ...HAPPY, 'sad1', 'trill1', 'purr1'])];
+    const names = [...new Set(Object.values(VOICE))];
     await Promise.all(names.map(async (n) => { S[n] = await ctx.decodeAudioData(await (await fetch(`/src/assets/sfx/${n}.mp3`)).arrayBuffer()); }));
-    let seq = 0;
     const play = (n, t, vol, r = 1) => {
-      const s = ctx.createBufferSource(); s.buffer = S[n]; s.playbackRate.value = r * (0.98 + ((seq++ * 37) % 5) * 0.01);
+      const s = ctx.createBufferSource(); s.buffer = S[n]; s.playbackRate.value = r;
       const g = ctx.createGain(); g.gain.value = vol; s.connect(g).connect(sfxBus); s.start(t);
     };
-    const turn = [0, 0, 0, 0, 0, 0];
-    const mew = (t, coat, r = 1) => { turn[coat % 6] ^= 1; play(COAT_MEWS[coat % 6][turn[coat % 6]], t, 0.4, r); };
-    const grumpy = (t, i) => { play(GRUMPY[i % GRUMPY.length], t, 0.38, 0.98); tone(ctx, sfxBus, t, 110, 0.08, 'sine', 0.12, 70); };
+    const grumpy = (t) => { play(VOICE.bump, t, 0.42); tone(ctx, sfxBus, t, 110, 0.08, 'sine', 0.12, 70); };
+    // the tap tune, as Sfx.escape() plays it
+    const tune = new TapTune();
+    tune.reset(1);
+    const tap = (t) => {
+      const n = tune.next();
+      bell(ctx, tuneBus, t, midiHz(n.note), 0.3);
+      if (n.bass !== null) { tone(ctx, tuneBus, t, midiHz(n.bass), 1.1, 'sine', 0.16); tone(ctx, tuneBus, t, midiHz(n.bass + 12), 0.7, 'triangle', 0.05); }
+      if (n.last) bell(ctx, tuneBus, t + 0.14, midiHz(n.note + 12), 0.12, 0.9);
+    };
+    const win = (t) => {
+      [77, 81, 84, 89].forEach((m, i) => bell(ctx, tuneBus, t + i * 0.1, midiHz(m), i === 3 ? 0.26 : 0.2, 1.1));
+      tone(ctx, tuneBus, t, midiHz(53), 1.4, 'sine', 0.16);
+      play(VOICE.happy, t + 0.75, 0.4);
+    };
     const master = ctx.createGain(); master.gain.value = 0.8;
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
     master.connect(comp).connect(ctx.destination);
     const musicBus = ctx.createGain(); musicBus.gain.value = kind === 'meows' ? 0 : 0.4; musicBus.connect(master);
     const sfxBus = ctx.createGain(); sfxBus.gain.value = 0.6; sfxBus.connect(master);
+    const tuneBus = ctx.createGain();
+    { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4200;
+      const echo = ctx.createDelay(1); echo.delayTime.value = 0.24;
+      const fb = ctx.createGain(); fb.gain.value = 0.22; const wet = ctx.createGain(); wet.gain.value = 0.22;
+      tuneBus.connect(lp).connect(sfxBus); lp.connect(echo); echo.connect(fb).connect(echo); echo.connect(wet).connect(sfxBus); }
     if (kind !== 'meows') {
       const musicVol = ctx.createGain(); musicVol.gain.value = 0.9; musicVol.connect(musicBus);
       const comp2 = new MusicComposer(ctx, musicVol);
@@ -52,18 +69,19 @@ function wav(chL, chR, rate) {
       musicBus.gain.setValueAtTime(0.4, +secs - 1.6); musicBus.gain.linearRampToValueAtTime(0, +secs - 0.1);
     }
     if (kind === 'meows') {
-      for (let c = 0; c < 12; c++) mew(0.2 + c * 0.9, c % 6);
-      for (let c = 0; c < 3; c++) grumpy(11.2 + c * 1.1, c);
-      play('trill1', 14.6, 0.42); play('sad1', 15.8, 0.32); play(HAPPY[0], 17.0, 0.38); play('purr1', 18.0, 0.45);
+      for (let c = 0; c < 16; c++) tap(0.2 + c * 0.45);
+      grumpy(7.8);
+      play(VOICE.wake, 9.0, 0.42); play(VOICE.sad, 10.2, 0.36); win(11.4); play(VOICE.purr, 12.6, 0.45);
     }
-    // soundtrack events: "t:kind:coat:step" separated by commas
+    // soundtrack events: "t:kind" separated by commas
+    // e = escape (next tune note), b = bump, k = wake, w = win, l = lose, h = hint
     for (const ev of events.split(',').filter(Boolean)) {
-      const [t, k, coat, step] = ev.split(':');
-      if (k === 'e') { swish(ctx, sfxBus, +t); mew(+t + 0.25, +coat, 1 + (+step || 0) * 0.012); }
-      if (k === 'b') grumpy(+t, +coat);
-      if (k === 'k') play('trill1', +t, 0.42);
-      if (k === 'w') { [523, 659, 784, 1047].forEach((f, i) => tone(ctx, sfxBus, +t + i * 0.09, f, 0.22, 'triangle', 0.24)); tone(ctx, sfxBus, +t + 0.36, 1568, 0.4, 'sine', 0.14); play(HAPPY[1], +t + 0.6, 0.38, 1.02); }
-      if (k === 'l') { [392, 311].forEach((f, i) => tone(ctx, sfxBus, +t + i * 0.16, f, 0.3, 'sine', 0.2, f * 0.94)); play('sad1', +t + 0.3, 0.32); }
+      const [t, k] = ev.split(':');
+      if (k === 'e') tap(+t);
+      if (k === 'b') grumpy(+t);
+      if (k === 'k') play(VOICE.wake, +t, 0.42);
+      if (k === 'w') win(+t);
+      if (k === 'l') { [392, 311].forEach((f, i) => tone(ctx, sfxBus, +t + i * 0.16, f, 0.3, 'sine', 0.2, f * 0.94)); play(VOICE.sad, +t + 0.3, 0.36); }
       if (k === 'h') { tone(ctx, sfxBus, +t, 1200, 0.15, 'sine', 0.2, 1600); tone(ctx, sfxBus, +t + 0.08, 1800, 0.2, 'sine', 0.12, 2400); }
     }
     const buf = await ctx.startRendering();
