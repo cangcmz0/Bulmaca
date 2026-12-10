@@ -143,7 +143,8 @@ export class BoardRenderer {
     this.lockDir(v, dir);
     v.mode = 'exit';
     v.t0 = performance.now();
-    if (this.hintId === cat.id) this.hintId = -1;
+    // any escape can turn spinners or free/block others: an old hint may now point down a blocked path
+    this.hintId = -1;
     const { px, py } = this.center(v.cell.x, v.cell.y);
     this.puff(px, py, 6);
   }

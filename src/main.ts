@@ -152,7 +152,7 @@ function startLevel(n: number): void {
   renderer.skin = (id, coat) => skinFor(key, id, coat, bought);
   renderer.setState(state, theme);
   $('level-label').textContent = isDaily ? t('daily') : levelName(n);
-  setTip(n === 1 ? 'tutorial1' : reminderFor(level));
+  setTip(n === 1 ? 'tutorial1' : reminderFor(level), true);
   renderHearts();
   renderProgress();
   renderHints();
@@ -162,6 +162,11 @@ function startLevel(n: number): void {
   combo = 0;
   levelStartedAt = performance.now();
   if (!isDaily) maybeIntro(n);
+  else {
+    // the daily is a late-game board: explain any special cat the player hasn't met yet, one card each
+    const present = new Set(level.cats.map((c) => c.kind));
+    showIntros((Object.keys(INTRO_TEXT) as (keyof typeof INTRO_TEXT)[]).filter((k) => present.has(k) && !data.seenKinds.includes(k)));
+  }
 }
 
 const INTRO_TEXT: Record<Exclude<CatKind, 'normal'>, [Key, Key]> = {
@@ -174,11 +179,18 @@ const INTRO_TEXT: Record<Exclude<CatKind, 'normal'>, [Key, Key]> = {
 function maybeIntro(n: number): void {
   const kind = (Object.keys(INTRO) as (keyof typeof INTRO)[]).find((k) => INTRO[k] === n);
   if (!kind || data.seenKinds.includes(kind)) return;
-  data.seenKinds.push(kind);
+  showIntros([kind]);
+}
+
+/** Intro cards for the given kinds, one after another. */
+function showIntros(kinds: (keyof typeof INTRO_TEXT)[]): void {
+  const [kind, ...rest] = kinds;
+  if (!kind) return;
+  if (!data.seenKinds.includes(kind)) data.seenKinds.push(kind);
   save(data);
   const [title, text] = INTRO_TEXT[kind];
   openModal('<canvas class="intro-art" id="intro-art" width="240" height="240"></canvas>', t(title), t(text), [
-    { label: t('gotIt'), primary: true, run: closeModal },
+    { label: t('gotIt'), primary: true, run: () => { closeModal(); showIntros(rest); } },
   ]);
   const c = $<HTMLCanvasElement>('intro-art');
   const ctx = c.getContext('2d')!;
@@ -300,10 +312,16 @@ function reminderFor(level: { cats: Cat[] }): Key | null {
 }
 
 let tipKey: Key | null = null;
-function setTip(key: Key | null): void {
+/**
+ * The tip sits above the board, so it keeps its place for the rest of the level once shown: a tip
+ * changing or going away mid-level must not move the board under the player's finger.
+ */
+function setTip(key: Key | null, levelStart = false): void {
   tipKey = key;
   const tip = $('tip');
-  tip.classList.toggle('hidden', !key);
+  if (levelStart) tip.classList.toggle('hidden', !key);
+  else if (key) tip.classList.remove('hidden');
+  tip.classList.toggle('tip-gone', !key);
   if (key) tip.textContent = t(key);
 }
 
@@ -331,7 +349,8 @@ function renderHints(): void {
 
 $('board').addEventListener('pointerdown', (e) => {
   sfx.unlock();
-  if (!state || winPending) return;
+  // no moves while the hard/boss banner holds the clock: they would be free time
+  if (!state || winPending || performance.now() < clockStartsAt) return;
   const cell = renderer.cellAt(e.clientX, e.clientY);
   if (!cell) return;
   const cat = state.catAt(cell.x, cell.y);
@@ -441,6 +460,7 @@ function finishWin(): void {
           },
         },
         { label: t('next'), run: () => void nextLevel(n + 1) },
+        { label: t('home'), run: goHome },
       ], statsLine);
     } else {
       const actions: Action[] = [{ label: t('next'), primary: true, run: () => void nextLevel(n + 1) }];

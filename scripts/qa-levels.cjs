@@ -27,7 +27,7 @@ const levels = args.flatMap((a) => {
       document.getElementById('modal').classList.add('hidden');
       kk.start(n);
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-      await wait(n >= 10 && (n % 10 === 0 || n % 10 === 4 || n % 10 === 7) ? 1700 : 120); // banner
+      await wait(['hard', 'boss'].includes(kk.state.level.kind) ? 1700 : 120); // the banner holds taps
       const board = document.getElementById('board');
       const out = { n, cats: kk.state.cats.size, kind: kk.state.level.kind, steps: 0, issues: [] };
       const trapped = document.getElementById('modal-title');

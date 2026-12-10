@@ -191,6 +191,12 @@ h1 {
 .tip {
   margin: 10px auto 0;
   max-width: 420px;
+  /* room for two lines, so a longer tip doesn't push the board down */
+  min-height: calc(2.5em + 26px);
+  line-height: 1.25;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 10px 16px;
   border-radius: 16px;
   background: #fff;
@@ -202,6 +208,7 @@ h1 {
   animation: tipin 0.3s ease-out;
 }
 @keyframes tipin { from { transform: translateY(-8px); opacity: 0; } }
+.tip.tip-gone { visibility: hidden; }
 
 #stage { flex: 1; position: relative; min-height: 0; margin: 8px -16px; }
 #board { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
