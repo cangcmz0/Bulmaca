@@ -169,14 +169,14 @@ export function grumpyMrrow(ctx: Ctx, out: AudioNode, t: number, coat: number): 
 }
 
 /** The tap itself: a light paw-pat swish instead of a hard hit. */
-export function swish(ctx: Ctx, out: AudioNode, t: number): void {
+export function swish(ctx: Ctx, out: AudioNode, t: number, vol = 0.07): void {
   const n = noise(ctx);
   const bp = ctx.createBiquadFilter();
   bp.type = 'bandpass';
   bp.Q.value = 1.2;
   bp.frequency.setValueAtTime(900, t);
   bp.frequency.exponentialRampToValueAtTime(2600, t + 0.12);
-  const g = env(ctx, t, 0.02, 0.02, 0.1, 0.07);
+  const g = env(ctx, t, 0.02, 0.02, 0.1, vol);
   n.connect(bp).connect(g).connect(out);
   n.start(t);
   n.stop(t + 0.2);

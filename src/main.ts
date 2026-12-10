@@ -13,7 +13,8 @@ import { ads } from './platform/ads';
 import { haptics, sfx, vibrate } from './platform/audio';
 import { CATALOG, CatalogItem, HINT_COST, ProductId, item } from './platform/catalog';
 import { COLLECTION, CollectionCat, boughtCoats, buyCat, findCat, isOwned, skinFor } from './platform/collection';
-import { rankOf } from './platform/rank';
+import { RANKS, rankOf } from './platform/rank';
+import { adStarsLeft, grantAdStars } from './platform/adStars';
 import { DAILY_STARS, STARS_PER_HINT, affordableHints, earnedStars, spendableStars, tradeStars } from './platform/stars';
 import { MONET, pacing } from './platform/monetization';
 import { store } from './platform/store';
@@ -50,6 +51,7 @@ document.title = t('title');
 document.querySelectorAll<HTMLElement>('[data-t]').forEach((el) => (el.textContent = t(el.dataset.t as Key)));
 $('back-btn').innerHTML = icons.back;
 $('col-back').innerHTML = icons.back;
+$('ranks-back').innerHTML = icons.back;
 document.querySelector('.hint-icon')!.innerHTML = icons.bulb;
 
 const renderer = new BoardRenderer($<HTMLCanvasElement>('board'));
@@ -88,10 +90,11 @@ function levelName(n: number): string {
   return n > TOTAL_LEVELS ? `${t('master')} ${fmt(n - TOTAL_LEVELS)}` : `${t('level')} ${fmt(n)}`;
 }
 
-function showScreen(id: 'home' | 'game' | 'collection'): void {
+function showScreen(id: 'home' | 'game' | 'collection' | 'ranks'): void {
   $('home').classList.toggle('hidden', id !== 'home');
   $('game').classList.toggle('hidden', id !== 'game');
   $('collection').classList.toggle('hidden', id !== 'collection');
+  $('ranks').classList.toggle('hidden', id !== 'ranks');
   if (id === 'game') requestAnimationFrame(() => renderer.resize());
   if (id === 'home') scene.start();
   else scene.stop();
@@ -106,6 +109,13 @@ function refreshHome(): void {
   $('stars-chip').textContent = `⭐ ${fmt(spendableStars(data))}`;
   $('stars-chip').setAttribute('aria-label', `${t('collection')}: ${spendableStars(data)} ${t('starsWord')}`);
   scene.setCoats(homeCoats());
+  // the collection and the rank ladder each get a button of their own, with a nudge when a cat is affordable
+  const ownedCount = COLLECTION.filter((c) => isOwned(data, c)).length;
+  const canAdopt = COLLECTION.some((c) => !isOwned(data, c) && c.price <= spendableStars(data));
+  $('cats-sub').textContent = canAdopt ? t('catsNew') : `${ownedCount}/${COLLECTION.length}`;
+  $('cats-dot').classList.toggle('hidden', !canAdopt);
+  const r = rankOf(data);
+  $('ranks-sub').textContent = `${RANK_ICONS[r.index] ?? '🎖'} ${r.rank.name[LANG]}`;
   // Progress card: the bar fills towards the next boss, a goal that is always close.
   $('pc-level').textContent = n <= TOTAL_LEVELS ? `${levelName(n)} / ${fmt(TOTAL_LEVELS)}` : levelName(n);
   const toBoss = Math.ceil(n / 10) * 10 - n;
@@ -131,6 +141,7 @@ function startLevel(n: number): void {
   const level = isDaily ? dailyLevel(dailyDate) : generateLevel(n);
   state = new GameState(level);
   winPending = false;
+  sfx.newLevel();
   // a different room every time a level starts
   const theme = nextTheme();
   applyTheme(theme);
@@ -435,12 +446,19 @@ function finishWin(): void {
       const actions: Action[] = [{ label: t('next'), primary: true, run: () => void nextLevel(n + 1) }];
       // An optional bonus every few wins: revenue the player chooses, never forced.
       if (data.wins % MONET.bonusOfferEvery === 0) {
+        // by turns: a hint, then stars for the collection
+        const forStars = (data.wins / MONET.bonusOfferEvery) % 2 === 0;
         actions.push({
-          label: t('bonusHint'),
+          label: forStars ? t('bonusStars').replace('{n}', String(MONET.bonusStars)) : t('bonusHint'),
           run: async () => {
             closeModal();
             if (await watchRewarded(false)) {
-              data.hints += 1;
+              if (forStars) {
+                data.bonusStars += MONET.bonusStars;
+                showNotice(t('starsAdded').replace('{n}', String(MONET.bonusStars)), 1600, true);
+              } else {
+                data.hints += 1;
+              }
               save(data);
               renderHints();
               sfx.hint();
@@ -903,6 +921,25 @@ function renderCollection(): void {
   };
   trade('trade-1', 1, 'tradeOne');
   trade('trade-5', 5, 'tradeFive');
+  // a few opt-in ads a day for stars: a steady way towards the next cat, never a grind
+  const left = adStarsLeft(data, todayKey());
+  const adBtn = $<HTMLButtonElement>('ad-stars');
+  $('ad-stars-label').textContent = t('adStars').replace('{n}', String(MONET.adStars));
+  $('ad-stars-sub').textContent = left > 0 ? t('adStarsLeft').replace('{n}', String(left)) : t('adStarsDone');
+  adBtn.disabled = left <= 0;
+  adBtn.onclick = async () => {
+    sfx.unlock();
+    sfx.click();
+    if (adStarsLeft(data, todayKey()) <= 0) return;
+    if (!(await watchRewarded(false))) return;
+    const got = grantAdStars(data, todayKey());
+    if (!got) return;
+    save(data);
+    sfx.hint();
+    vibrate(15);
+    showNotice(t('starsAdded').replace('{n}', String(got)), 1600, true);
+    if (!$('collection').classList.contains('hidden')) renderCollection();
+  };
   $('col-count').textContent = `${ownedCount}/${COLLECTION.length}`;
   const grid = $('cat-grid');
   grid.innerHTML = '';
@@ -956,8 +993,37 @@ function tapCollectionCat(c: CollectionCat): void {
   ]);
 }
 
+function openRanks(): void {
+  renderRanks();
+  showScreen('ranks');
+  const scroller = $('ranks').querySelector('.col-scroll')!;
+  scroller.scrollTop = 0;
+  // bring the player's own rung into view on short screens
+  requestAnimationFrame(() => $('rank-ladder').querySelector('.current')?.scrollIntoView({ block: 'nearest' }));
+}
+
+function renderRanks(): void {
+  $('ranks-stars').textContent = `⭐ ${fmt(spendableStars(data))}`;
+  const r = rankOf(data);
+  $('rk-medal').textContent = RANK_ICONS[r.index] ?? '🎖';
+  $('rk-name').textContent = r.rank.name[LANG];
+  $('rk-fill').style.width = `${Math.round(r.progress * 100)}%`;
+  $('rk-next').textContent = r.next ? t('rankNext').replace('{name}', r.next.name[LANG]).replace('{n}', fmt(r.next.stars)) : t('rankMax');
+  const earned = earnedStars(data);
+  // highest rung on top, like a real ladder
+  $('rank-ladder').innerHTML = RANKS.map((rk, i) => {
+    const cls = i === r.index ? 'current' : i < r.index ? 'done' : 'locked';
+    const sub = i === r.index ? `<small>${t('youAreHere')} · ⭐ ${fmt(earned)}</small>` : '';
+    const right = i < r.index ? '✓' : i === r.index ? '' : `⭐ ${fmt(rk.stars)}`;
+    return `<li class="rung ${cls}"><span class="rung-icon">${RANK_ICONS[i] ?? '🎖'}</span><span class="rung-name">${rk.name[LANG]}${sub}</span><span class="rung-stars">${right}</span></li>`;
+  }).reverse().join('');
+}
+
 $('stars-chip').addEventListener('click', () => { sfx.unlock(); sfx.click(); openCollection(); });
+$('cats-btn').addEventListener('click', () => { sfx.unlock(); sfx.click(); openCollection(); });
+$('ranks-btn').addEventListener('click', () => { sfx.unlock(); sfx.click(); openRanks(); });
 $('col-back').addEventListener('click', () => { sfx.click(); goHome(); });
+$('ranks-back').addEventListener('click', () => { sfx.click(); goHome(); });
 
 function goHome(): void {
   // a win made just before leaving (cats still running off) still counts
@@ -1018,7 +1084,7 @@ if (Capacitor.isNativePlatform()) {
       if (state) { closeModal(); startLevel(state.level.number); }
       return;
     }
-    if (!$('game').classList.contains('hidden') || !$('collection').classList.contains('hidden')) { goHome(); return; }
+    if (['game', 'collection', 'ranks'].some((id) => !$(id).classList.contains('hidden'))) { goHome(); return; }
     const now = Date.now();
     if (now - lastBack < 2000) { void App.exitApp(); return; }
     lastBack = now;

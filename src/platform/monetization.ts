@@ -8,13 +8,13 @@ export const MONET = {
    * players are hooked, and back off for anyone who chose to watch a rewarded ad. Most revenue is
    * meant to come from opt-in rewarded ads, which players don't resent.
    */
-  interstitialFromLevel: 15,
+  interstitialFromLevel: 8,
   /** Won levels between interstitials. */
-  interstitialEvery: (level: number): number => (level < 60 ? 4 : 3),
+  interstitialEvery: (_level: number): number => 3,
   /** Never two interstitials closer than this. */
-  interstitialMinGapMs: 120_000,
-  /** Someone who just watched a rewarded ad gets a long break from interstitials. */
-  quietAfterRewardedMs: 180_000,
+  interstitialMinGapMs: 90_000,
+  /** Someone who just watched a rewarded ad gets a break from interstitials. */
+  quietAfterRewardedMs: 120_000,
 
   rewardedLives: 1,
   rewardedSeconds: 30,
@@ -31,8 +31,13 @@ export const MONET = {
   dailyGiftHints: 1,
   dailyGiftMultiplier: 3,
 
-  /** Every Nth won level the win card offers a bonus hint for an optional ad. */
-  bonusOfferEvery: 3,
+  /** Every Nth won level the win card offers an optional ad: a hint and stars by turns. */
+  bonusOfferEvery: 2,
+  bonusStars: 5,
+
+  /** "Watch an ad for stars" in the collection: a few a day, so it never turns into a grind. */
+  adStars: 5,
+  adStarsPerDay: 3,
 };
 
 class AdPacing {

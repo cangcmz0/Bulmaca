@@ -44,6 +44,17 @@
               <small id="gift-sub"></small>
             </button>
           </div>
+          <div class="home-row home-row-meta">
+            <button class="btn btn-secondary btn-meta" id="cats-btn">
+              <span data-t="cats"></span>
+              <small id="cats-sub"></small>
+              <i class="dot hidden" id="cats-dot" aria-hidden="true"></i>
+            </button>
+            <button class="btn btn-secondary btn-meta" id="ranks-btn">
+              <span data-t="rankingBtn"></span>
+              <small id="ranks-sub"></small>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -99,6 +110,8 @@
             <div class="rank-next" id="rank-next"></div>
             <div class="col-stats" id="col-stats"></div>
           </div>
+          <div class="section-title" data-t="earnStars"></div>
+          <button class="btn btn-gift btn-adstars" id="ad-stars"><span id="ad-stars-label"></span><small id="ad-stars-sub"></small></button>
           <div class="section-title" data-t="tradeTitle"></div>
           <div class="trade-row">
             <button class="btn btn-secondary" id="trade-1"></button>
@@ -107,6 +120,30 @@
           <div class="section-title"><span data-t="catsTitle"></span> <span id="col-count"></span></div>
           <div class="cat-grid" id="cat-grid"></div>
           <p class="col-note" data-t="starsHowTo"></p>
+        </div>
+      </section>
+
+      <section id="ranks" class="screen hidden">
+        <header class="hud">
+          <button class="icon-btn" id="ranks-back" aria-label="Geri"></button>
+          <div class="hud-title" data-t="ranking"></div>
+          <div class="chip chip-sm" id="ranks-stars"></div>
+        </header>
+        <div class="col-scroll">
+          <div class="rank-card">
+            <div class="rank-row">
+              <span class="rank-medal" id="rk-medal"></span>
+              <div class="rank-text">
+                <div class="rank-label" data-t="rank"></div>
+                <div class="rank-name" id="rk-name"></div>
+              </div>
+            </div>
+            <div class="pc-track"><div class="pc-fill" id="rk-fill"></div></div>
+            <div class="rank-next" id="rk-next"></div>
+          </div>
+          <div class="section-title" data-t="ladderTitle"></div>
+          <ol class="rank-ladder" id="rank-ladder"></ol>
+          <p class="col-note" data-t="rankHowTo"></p>
         </div>
       </section>
 

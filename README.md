@@ -4,7 +4,7 @@ A cute puzzle game for Android and the web. Each cat faces one direction. Tap a 
 
 - **100,000 levels, harder all the way:** a generator makes them and a solver checks every board is solvable. The same level number always gives the same board. Past 100,000, Master Mode keeps generating at peak difficulty.
 - **Tiny assets:** the cats are drawn in code and the music and UI sounds are synthesised with WebAudio; the cat voices are 13 short CC0 recordings (~85 KB, see CREDITS.md).
-- **Monetisation is already in the game flow:** a rewarded ad gives a life or hints, and interstitials start at level 15, every 4 levels (every 3 after level 60). In the web build, ads are a test overlay.
+- **Monetisation is already in the game flow:** a rewarded ad gives a life or hints, and interstitials start at level 8 and come every 3 won levels, at least 90 s apart (longer after a rewarded ad); the collection offers a few "+5 stars" rewarded ads a day. In the web build, ads are a test overlay.
 - **Daily puzzle with streaks.** UI in Turkish and English, picked automatically.
 
 ## Development

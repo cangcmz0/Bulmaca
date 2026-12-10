@@ -7,9 +7,9 @@ Oyun teknik olarak hazır. Bu rehber, Play Console'da senin yapman gereken adım
 | | Durum |
 |---|---|
 | Hedef API | Android 16 (API 36), Play'in şu anki kuralı |
-| Paket | `release/Patikac-1.5.0.aab`, yükleme anahtarıyla imzalı |
+| Paket | `release/Patikac-1.5.1.aab`, yükleme anahtarıyla imzalı |
 | Paket adı | `com.patikac.game` (ilk yüklemeden sonra **asla değişmez**) |
-| Sürüm | 1.5.0 (versionCode 18) |
+| Sürüm | 1.5.1 (versionCode 19) |
 | Reklam | AdMob ödüllü ve geçiş reklamları, Google'ın AB onay formuyla birlikte. **Şimdilik test kimlikleriyle geliyor.** |
 | Satın alma | Google Play Billing 9.1: 5 ürün, oyun içi mağaza ve satın alımların geri yüklenmesi |
 | Simge, açılış ekranı, mağaza görselleri | `store/` klasöründe |
@@ -120,23 +120,25 @@ Satın alımları Google Play kendisi işliyor. Oyun satın alma bilgisini bir s
 ## 6. Kapalı test (14 günlük sayaç)
 1. **Test → Kapalı test → Kanal oluştur**.
 2. Test kullanıcıları: en az **12 kişinin** Gmail adresini ekle (aile, arkadaş, test grupları).
-3. **Yeni sürüm oluştur → `release/Patikac-1.5.0.aab` dosyasını yükle**.
+3. **Yeni sürüm oluştur → `release/Patikac-1.5.1.aab` dosyasını yükle**.
    - İlk yüklemede **Play Uygulama İmzalama**'yı kabul et (önerilen). Google son imzayı kendisi atar, bizim anahtarımız yükleme anahtarı olarak kalır.
-   - Sürüm notu (1.5.0 için, Play'in `<dil>` etiketli kutusuna yapıştır):
+   - Sürüm notu (1.5.1 için, Play'in `<dil>` etiketli kutusuna yapıştır):
      ```
      <tr-TR>
+     • Ana ekranda yeni Kediler ve Sıralama düğmeleri
      • Kedi koleksiyonu: yıldızlarınla 20 kediyi sahiplen
-     • Yıldızları ipucuna çevir, rütbe kazan
+     • Rütbe merdiveni: yıldız topla, yüksel
+     • Daha hafif sesler: yumuşak notalar, daha az miyav
      • Her bölümde yeni bir oda: 9 yeni çizim arka plan
-     • Temiz, gerçek kedi sesleri
-     • Satın alma ve reklam düzeltmeleri, daha hızlı boss bölümleri
+     • Hata düzeltmeleri
      </tr-TR>
      <en-US>
+     • New Cats and Ranking buttons on the home screen
      • Cat collection: adopt 20 cats with your stars
-     • Trade stars for hints and earn ranks
+     • Rank ladder: collect stars, climb up
+     • Lighter sounds: soft notes, fewer meows
      • A new room every level: 9 new illustrated backgrounds
-     • Clean, real cat sounds
-     • Purchase and ad fixes, faster boss levels
+     • Bug fixes
      </en-US>
      ```
 4. İncelemeye gönder. Onay gelince test kullanıcılarına katılım linkini gönder. **12 kişi katılıp 14 gün boyunca kalmalı.** Arada oynamaları ve geri bildirim vermeleri iyi olur, Google etkileşime de bakıyor.
@@ -161,7 +163,7 @@ keyAlias=upload
 keyPassword=<aynı şifre>
 ```
 
-1. `android/app/build.gradle` içinde `versionCode`'u 1 artır (18 → 19), `versionName`'i ve `package.json` sürümünü güncelle.
+1. `android/app/build.gradle` içinde `versionCode`'u 1 artır (19 → 20), `versionName`'i ve `package.json` sürümünü güncelle.
 2. `npm run release` komutunu çalıştır.
 3. Çıktılar:
    - `android/app/build/outputs/bundle/release/app-release.aab` (Play'e yüklenecek olan)

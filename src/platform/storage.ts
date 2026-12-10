@@ -32,6 +32,9 @@ export interface SaveData {
   homeCat: string;
   /** Purchase tokens of hint packs already granted (a pack is never granted twice). */
   grantedTokens: string[];
+  /** YYYY-MM-DD of the last "watch an ad for stars" in the collection, and how many that day. */
+  adStarsDay: string | null;
+  adStarsCount: number;
 }
 
 const KEY = 'kedi-kacisi-save-v1';
@@ -58,6 +61,8 @@ const DEFAULTS: SaveData = {
   bonusStars: 0,
   homeCat: 'tarcin',
   grantedTokens: [],
+  adStarsDay: null,
+  adStarsCount: 0,
 };
 
 /** A fresh copy, so the shared defaults' objects and arrays are never mutated through a save. */
@@ -96,6 +101,7 @@ export function sanitize(raw: unknown): SaveData {
   d.hints = Math.max(0, Math.floor(d.hints));
   d.starsSpent = Math.max(0, d.starsSpent);
   d.bonusStars = Math.max(0, d.bonusStars);
+  d.adStarsCount = Math.max(0, Math.floor(d.adStarsCount));
   return d;
 }
 

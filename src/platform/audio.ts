@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { MusicPlayer } from './music';
-import { grumpyMrrow, happyMew, swish, tone } from './synth';
+import { grumpyMrrow, happyMew, pluck, swish, tone } from './synth';
 
 /**
  * Real cat voices: short CC0 recordings of real cats (see CREDITS.md). Each call is cut whole with
@@ -26,6 +26,9 @@ export const COAT_MEWS: string[][] = [
 
 const pick = <T>(xs: T[]): T => xs[Math.floor(Math.random() * xs.length)];
 
+/** Major pentatonic steps (semitones): a run of escapes climbs a little tune that never clashes. */
+const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+
 /**
  * Game audio: real cat voices plus soft synthesised UI sounds on one bus, the background music on
  * another, each with its own on/off switch. Until the recordings are decoded the synthesised
@@ -47,6 +50,12 @@ class Sfx {
   private voice: GainNode | null = null;
   /** Alternates each coat between its two voices. */
   private turn = [0, 0, 0, 0, 0, 0];
+  /**
+   * Not every cat meows: a level of 40 cats meowing 40 times is tiring. Escapes play a soft note
+   * and only every third or fourth cat (plus combo milestones) speaks up.
+   */
+  private sinceMew = 0;
+  private mewGap = 3;
 
   /** Called when the app goes to the background, so nothing keeps playing. */
   suspend(): void {
@@ -154,26 +163,41 @@ class Sfx {
     return { ctx: this.ctx, out: this.sfxBus };
   }
 
-  /** A cat is tapped and starts to run: just a light swish, the meow comes as it leaves. */
+  /** A new level: its first escaping cat says hello. */
+  newLevel(): void {
+    this.sinceMew = this.mewGap;
+    this.combo = 0;
+  }
+
+  /** A cat is tapped and starts to run: a very light swish. */
   escape(): void {
     const a = this.ready();
     if (!a) return;
     const now = performance.now();
     this.combo = now - this.lastPop < 900 ? Math.min(this.combo + 1, 10) : 0;
     this.lastPop = now;
-    swish(a.ctx, a.out, a.ctx.currentTime);
+    swish(a.ctx, a.out, a.ctx.currentTime, 0.045);
   }
 
-  /** The cat crosses the board edge: a happy mew in its own voice, a little higher in combos. */
+  /**
+   * The cat crosses the board edge: a soft kalimba note that climbs with a combo, and now and then
+   * a meow in the cat's own voice.
+   */
   leave(coat: number): void {
     const a = this.ready();
     if (!a) return;
+    const t = a.ctx.currentTime;
+    const step = PENTA[Math.min(this.combo, PENTA.length - 1)];
+    pluck(a.ctx, a.out, t, 523.25 * Math.pow(2, step / 12), 0.13, 0.45);
+    this.sinceMew++;
+    const milestone = this.combo > 0 && this.combo % 4 === 0;
     const now = performance.now();
-    // rapid escapes would turn into a choir: one mew per 160 ms is plenty
-    if (now - this.lastMew < 160) return;
+    if ((this.sinceMew < this.mewGap && !milestone) || now - this.lastMew < 400) return;
     this.lastMew = now;
+    this.sinceMew = 0;
+    this.mewGap = 3 + Math.floor(Math.random() * 2);
     const rate = 1 + this.combo * 0.012;
-    if (!this.meow(this.coatVoice(coat), 0.4, rate)) happyMew(a.ctx, a.out, a.ctx.currentTime, coat, rate);
+    if (!this.meow(this.coatVoice(coat), 0.32, rate)) happyMew(a.ctx, a.out, t, coat, rate);
   }
 
   /** A cat runs into another one: a grumpy mrrow and a soft thud. */
@@ -181,7 +205,7 @@ class Sfx {
     const a = this.ready();
     if (!a) return;
     const t = a.ctx.currentTime;
-    if (this.meow(pick(GRUMPY), 0.38, 0.98)) tone(a.ctx, a.out, t, 110, 0.08, 'sine', 0.12, 70);
+    if (this.meow(pick(GRUMPY), 0.34, 0.98)) tone(a.ctx, a.out, t, 110, 0.08, 'sine', 0.12, 70);
     else grumpyMrrow(a.ctx, a.out, t, coat);
   }
 

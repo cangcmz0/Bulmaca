@@ -137,6 +137,15 @@ h1 {
 .home-actions { display: flex; flex-direction: column; gap: 12px; padding-bottom: 8px; }
 .home-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .home-row .btn { font-size: 17px; padding: 8px 10px; min-height: 64px; }
+.home-row-meta .btn { min-height: 54px; position: relative; background: #fff4e6; }
+.home-row-meta small { font-size: 13px; }
+.dot {
+  position: absolute; top: -8px; right: -6px; width: 24px; height: 24px; border-radius: 50%;
+  background: #ff5a5f; border: 3px solid var(--outline); color: #fff; font-weight: 700; font-size: 14px; line-height: 1; font-style: normal;
+  display: grid; place-items: center; animation: pop-dot 1.6s ease-in-out infinite;
+}
+.dot::after { content: '!'; }
+@keyframes pop-dot { 50% { transform: scale(1.15); } }
 .btn-play { min-height: 72px; font-size: 28px; animation: breathe 1.8s ease-in-out infinite; }
 @keyframes breathe { 50% { transform: scale(1.03); } }
 .btn-play:active { animation: none; }
@@ -442,6 +451,24 @@ html.narrow .btn-wake, html.narrow .btn-hint { padding: 6px 12px; }
 .toast-ok { background: #2f7a4a !important; }
 
 /* ---------- collection ---------- */
+.btn-adstars { width: 100%; min-height: 58px; font-size: 19px; }
+.btn-adstars small { font-size: 13px; }
+/* ---------- ranks ---------- */
+.rank-ladder { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.rung {
+  display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 10px;
+  padding: 7px 14px; border-radius: 18px; border: 3px solid var(--outline);
+  background: rgba(255, 252, 247, 0.95); color: var(--outline); font-weight: 600;
+}
+.rung-icon { font-size: 28px; text-align: center; }
+.rung-name { font-size: 18px; line-height: 1.15; }
+.rung-name small { display: block; font-size: 13px; opacity: 0.75; }
+.rung-stars { font-size: 15px; white-space: nowrap; }
+.rung.locked { background: rgba(240, 236, 230, 0.92); }
+.rung.locked .rung-icon { filter: grayscale(1); opacity: 0.45; }
+.rung.locked .rung-name, .rung.locked .rung-stars { opacity: 0.6; }
+.rung.current { background: #fff1c9; border-color: #e0a100; box-shadow: 0 0 0 3px rgba(224, 161, 0, 0.25); }
+.rung.current .rung-name small { color: #9a5b00; opacity: 1; }
 .chip-btn { cursor: pointer; box-shadow: 0 3px 0 var(--outline); }
 .chip-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--outline); }
 .chip-sm { height: 36px; padding: 0 10px; font-size: 16px; justify-self: end; }
@@ -543,8 +570,16 @@ html.narrow .btn-wake, html.narrow .btn-hint { padding: 6px 12px; }
   .big-emoji { font-size: 46px; }
   .card-art svg { width: 52px; height: 52px; }
 }
+@media (max-height: 760px) {
+  .home-actions { gap: 10px; }
+  .home-row .btn { min-height: 58px; }
+  .home-row-meta .btn { min-height: 48px; }
+  .progress-card { margin: 2px 0 10px; }
+}
 @media (max-height: 600px) {
-  #home-scene { min-height: 110px; }
+  #home-scene { min-height: 90px; }
+  .home-row-meta .btn { min-height: 42px; font-size: 15px; }
+  .home-row-meta small { display: none; }
   h1 { font-size: 38px; margin-top: 4px; }
   .subtitle { font-size: 15px; margin-top: 4px; }
   .progress-card { padding: 8px 12px; }
