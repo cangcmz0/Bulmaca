@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { MusicPlayer } from './music';
-import { grumpyMrrow, happyMew, pluck, swish, tone } from './synth';
+import { grumpyMrrow, happyMew, tone } from './synth';
 
 /**
  * Real cat voices: short CC0 recordings of real cats (see CREDITS.md). Each call is cut whole with
@@ -9,25 +9,26 @@ import { grumpyMrrow, happyMew, pluck, swish, tone } from './synth';
  * so no voice jumps out. Vite inlines these small files: they work offline and in the single-file
  * build alike.
  */
-const SAMPLE_URLS = import.meta.glob('../assets/sfx/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+// only the six voices the game uses (see VOICE below) are bundled and decoded
+const SAMPLE_URLS = import.meta.glob('../assets/sfx/{mew03,mrr1,happy1,trill1,sad1,purr1}.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const sampleName = (path: string): string => path.replace(/^.*\//, '').replace(/\.mp3$/, '');
 
-export const GRUMPY = ['mrr1', 'mrr2', 'mrr3'];
-export const HAPPY = ['happy1', 'happy2'];
-/** Each coat (see COATS in render/cat.ts) has its own two voices, so a cat sounds like itself. */
-export const COAT_MEWS: string[][] = [
-  ['mew01', 'mew08'], // ginger: warm, a bit deeper
-  ['mew07', 'mew10'], // grey tabby
-  ['mew05', 'mew02'], // siamese: high and chatty
-  ['mew09', 'mew01'], // black: the lowest voices
-  ['mew04', 'mew03'], // white
-  ['mew06', 'mew02'], // calico: kitten-like
-];
+/**
+ * One voice per event, always the same recording: players found a different cat on every tap
+ * confusing, so the game has one signature meow (the shortest, softest call) and one sound each
+ * for a bump, a win, a wake-up and a loss.
+ */
+export const VOICE = {
+  meow: 'mew03',
+  bump: 'mrr1',
+  happy: 'happy1',
+  wake: 'trill1',
+  sad: 'sad1',
+  purr: 'purr1',
+} as const;
 
-const pick = <T>(xs: T[]): T => xs[Math.floor(Math.random() * xs.length)];
-
-/** Major pentatonic steps (semitones): a run of escapes climbs a little tune that never clashes. */
-const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+/** The synthesised stand-in voice (used only until the recordings are decoded). */
+const SYNTH_COAT = 4;
 
 /**
  * Game audio: real cat voices plus soft synthesised UI sounds on one bus, the background music on
@@ -43,19 +44,11 @@ class Sfx {
   private music: MusicPlayer | null = null;
   enabled = true;
   musicEnabled = true;
-  private combo = 0;
-  private lastPop = 0;
   private lastMew = 0;
+  /** True once a user gesture has started the audio (and the music). */
+  private started = false;
   /** The meow still sounding, faded out when the next one starts so quick escapes don't pile up. */
   private voice: GainNode | null = null;
-  /** Alternates each coat between its two voices. */
-  private turn = [0, 0, 0, 0, 0, 0];
-  /**
-   * Not every cat meows: a level of 40 cats meowing 40 times is tiring. Escapes play a soft note
-   * and only every third or fourth cat (plus combo milestones) speaks up.
-   */
-  private sinceMew = 0;
-  private mewGap = 3;
 
   /** Called when the app goes to the background, so nothing keeps playing. */
   suspend(): void {
@@ -63,18 +56,25 @@ class Sfx {
   }
 
   resume(): void {
-    if (this.ctx && this.ctx.state === 'suspended') void this.ctx.resume();
+    const ctx = this.ctx;
+    if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') void ctx.resume().catch(() => {});
   }
 
-  /** Must be called from a user gesture on mobile browsers. */
-  unlock(): void {
-    if (this.ctx) {
-      this.resume();
-      return;
-    }
+  /**
+   * Builds the audio graph and decodes the recordings, but plays nothing yet. Called at start-up
+   * so the cat voices are ready before the first tap (otherwise the first taps had no real voice).
+   */
+  preload(): void {
+    if (this.ctx) return;
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
-    this.ctx = new AC();
+    try {
+      this.ctx = new AC();
+    } catch {
+      return;
+    }
+    // stay silent until the first tap, as before
+    if (this.ctx.state === 'running') void this.ctx.suspend().catch(() => {});
     const master = this.ctx.createGain();
     master.gain.value = 0.8;
     // a gentle compressor keeps overlapping meows from clipping
@@ -89,8 +89,18 @@ class Sfx {
     this.musicBus.gain.value = 0.4; // music sits well under the cats
     this.musicBus.connect(master);
     this.music = new MusicPlayer(this.ctx, this.musicBus);
-    if (this.musicEnabled) this.music.start();
     void this.loadSamples(this.ctx);
+  }
+
+  /** Must be called from a user gesture on mobile browsers. */
+  unlock(): void {
+    this.preload();
+    if (!this.ctx) return;
+    this.resume();
+    if (!this.started) {
+      this.started = true;
+      if (this.musicEnabled) this.music?.start();
+    }
   }
 
   private async loadSamples(ctx: AudioContext): Promise<void> {
@@ -110,8 +120,8 @@ class Sfx {
   }
 
   /**
-   * Plays a recording: a small random pitch/speed change (about ±3%) keeps repeats from sounding
-   * canned. Returns the voice's gain node, or null if the sample isn't decoded yet.
+   * Plays a recording exactly as recorded (no random pitch: the same cat must sound the same).
+   * Returns the voice's gain node, or null if the sample isn't decoded yet.
    */
   private play(name: string, t: number, vol: number, rate = 1): GainNode | null {
     const a = this.ready();
@@ -119,7 +129,7 @@ class Sfx {
     if (!a || !buf) return null;
     const src = a.ctx.createBufferSource();
     src.buffer = buf;
-    src.playbackRate.value = rate * (0.97 + Math.random() * 0.06);
+    src.playbackRate.value = rate;
     const g = a.ctx.createGain();
     g.gain.value = vol;
     src.connect(g).connect(a.out);
@@ -142,20 +152,15 @@ class Sfx {
       prev.gain.linearRampToValueAtTime(0, t + 0.09);
     }
     this.voice = g;
+    this.lastMew = performance.now();
     return true;
-  }
-
-  private coatVoice(coat: number): string {
-    const c = ((coat % COAT_MEWS.length) + COAT_MEWS.length) % COAT_MEWS.length;
-    this.turn[c] ^= 1;
-    return COAT_MEWS[c][this.turn[c]];
   }
 
   setMusic(on: boolean): void {
     this.musicEnabled = on;
     if (!this.music) return;
-    if (on) this.music.start();
-    else this.music.stop();
+    if (on && this.started) this.music.start();
+    else if (!on) this.music.stop();
   }
 
   private ready(): { ctx: AudioContext; out: GainNode } | null {
@@ -163,64 +168,44 @@ class Sfx {
     return { ctx: this.ctx, out: this.sfxBus };
   }
 
-  /** A new level: its first escaping cat says hello. */
+  /** A new level starts (kept for callers; the voice no longer changes between levels). */
   newLevel(): void {
-    this.sinceMew = this.mewGap;
-    this.combo = 0;
+    /* nothing to reset */
   }
 
-  /** A cat is tapped and starts to run: a very light swish. */
+  /** A cat is tapped and runs off: the signature meow, every time, right on the tap. */
   escape(): void {
     const a = this.ready();
     if (!a) return;
-    const now = performance.now();
-    this.combo = now - this.lastPop < 900 ? Math.min(this.combo + 1, 10) : 0;
-    this.lastPop = now;
-    swish(a.ctx, a.out, a.ctx.currentTime, 0.045);
+    if (!this.meow(VOICE.meow, 0.42, 1)) happyMew(a.ctx, a.out, a.ctx.currentTime, SYNTH_COAT, 1);
   }
 
-  /**
-   * The cat crosses the board edge: a soft kalimba note that climbs with a combo, and now and then
-   * a meow in the cat's own voice.
-   */
-  leave(coat: number): void {
-    const a = this.ready();
-    if (!a) return;
-    const t = a.ctx.currentTime;
-    const step = PENTA[Math.min(this.combo, PENTA.length - 1)];
-    pluck(a.ctx, a.out, t, 523.25 * Math.pow(2, step / 12), 0.13, 0.45);
-    this.sinceMew++;
-    const milestone = this.combo > 0 && this.combo % 4 === 0;
-    const now = performance.now();
-    if ((this.sinceMew < this.mewGap && !milestone) || now - this.lastMew < 400) return;
-    this.lastMew = now;
-    this.sinceMew = 0;
-    this.mewGap = 3 + Math.floor(Math.random() * 2);
-    const rate = 1 + this.combo * 0.012;
-    if (!this.meow(this.coatVoice(coat), 0.32, rate)) happyMew(a.ctx, a.out, t, coat, rate);
+  /** The cat crosses the board edge: silent, the tap already meowed. */
+  leave(_coat: number): void {
+    /* one tap, one sound */
   }
 
   /** A cat runs into another one: a grumpy mrrow and a soft thud. */
-  bump(coat: number): void {
+  bump(_coat: number): void {
     const a = this.ready();
     if (!a) return;
     const t = a.ctx.currentTime;
-    if (this.meow(pick(GRUMPY), 0.34, 0.98)) tone(a.ctx, a.out, t, 110, 0.08, 'sine', 0.12, 70);
-    else grumpyMrrow(a.ctx, a.out, t, coat);
+    if (this.meow(VOICE.bump, 0.42, 1)) tone(a.ctx, a.out, t, 110, 0.08, 'sine', 0.12, 70);
+    else grumpyMrrow(a.ctx, a.out, t, SYNTH_COAT);
   }
 
   /** A sleepy cat wakes up: a soft "mrrp?" trill. */
   wake(): void {
     const a = this.ready();
     if (!a) return;
-    if (!this.meow('trill1', 0.42, 1)) this.hint();
+    if (!this.meow(VOICE.wake, 0.42, 1)) this.hint();
   }
 
-  /** Home screen cats answering a tap. */
-  mew(coat: number): void {
+  /** Home screen and collection cats answering a tap: the same signature meow. */
+  mew(_coat: number): void {
     const a = this.ready();
     if (!a) return;
-    if (!this.meow(this.coatVoice(coat), 0.4, 1.02)) happyMew(a.ctx, a.out, a.ctx.currentTime, coat, 1.05);
+    if (!this.meow(VOICE.meow, 0.42, 1)) happyMew(a.ctx, a.out, a.ctx.currentTime, SYNTH_COAT, 1);
   }
 
   /** Buttons: a soft wooden tick, not a beep. */
@@ -238,11 +223,11 @@ class Sfx {
     tone(a.ctx, a.out, t + 0.36, 1568, 0.4, 'sine', 0.14);
     if (perfect) {
       [2093, 2637, 3136].forEach((f, i) => tone(a.ctx, a.out, t + 0.5 + i * 0.07, f, 0.25, 'sine', 0.06));
-      this.play('purr1', t + 0.9, 0.45);
+      this.play(VOICE.purr, t + 0.9, 0.45);
     }
-    // let the last cat's own meow finish before the happy one
+    // let the last cat's meow finish before the happy one
     const at = Math.max(t + 0.45, t + 0.75 - (performance.now() - this.lastMew) / 1000);
-    if (!this.play(pick(HAPPY), at, 0.38, 1.02)) happyMew(a.ctx, a.out, at, 4, 1.1);
+    if (!this.play(VOICE.happy, at, 0.4)) happyMew(a.ctx, a.out, at, SYNTH_COAT, 1.1);
   }
 
   /** Out of lives or time, or cornered: two falling notes and a disappointed meow. */
@@ -251,7 +236,7 @@ class Sfx {
     if (!a) return;
     const t = a.ctx.currentTime;
     [392, 311].forEach((f, i) => tone(a.ctx, a.out, t + i * 0.16, f, 0.3, 'sine', 0.2, f * 0.94));
-    this.play('sad1', t + 0.3, 0.32, 1);
+    this.play(VOICE.sad, t + 0.3, 0.36);
   }
 
   hint(): void {

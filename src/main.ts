@@ -30,6 +30,8 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const data = load();
 sfx.enabled = data.sound;
 sfx.musicEnabled = data.music;
+// decode the cat voices now, so the very first tap already meows
+sfx.preload();
 haptics.enabled = data.vibration;
 
 /**

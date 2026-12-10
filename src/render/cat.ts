@@ -17,7 +17,7 @@ export interface Coat {
   accColor?: string;
   /** Golden coat: sparkles around the cat. */
   shine?: boolean;
-  /** Which base coat's meows this cat uses (see COAT_MEWS in platform/audio.ts). */
+  /** Which base coat this collection cat is drawn from (its look on the board). */
   voice?: number;
 }
 
