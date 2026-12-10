@@ -4,23 +4,24 @@ import { MusicPlayer } from './music';
 import { grumpyMrrow, happyMew, swish, tone } from './synth';
 
 /**
- * Real cat voices: short CC0 recordings (see CREDITS.md), trimmed, de-noised, softened with a
- * low-pass and loudness-matched. Vite inlines these small files, so they work offline and in the
- * single-file build alike.
+ * Real cat voices: short CC0 recordings of real cats (see CREDITS.md). Each call is cut whole with
+ * its natural tail, lightly de-noised, its harsh 3-5 kHz edge softened and its loudness matched,
+ * so no voice jumps out. Vite inlines these small files: they work offline and in the single-file
+ * build alike.
  */
 const SAMPLE_URLS = import.meta.glob('../assets/sfx/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const sampleName = (path: string): string => path.replace(/^.*\//, '').replace(/\.mp3$/, '');
 
-const GRUMPY = ['mrr1', 'mrr2', 'mrr3'];
-const HAPPY = ['happy1', 'happy2'];
-/** Each coat has its own two voices, so a cat sounds like itself. */
-const COAT_MEWS: string[][] = [
-  ['mew1', 'mew5'],
-  ['mew2', 'mew6'],
-  ['mew3', 'mew7'],
-  ['mew4', 'mew8'],
-  ['mew6', 'mew2'],
-  ['mew7', 'mew1'],
+export const GRUMPY = ['mrr1', 'mrr2', 'mrr3'];
+export const HAPPY = ['happy1', 'happy2'];
+/** Each coat (see COATS in render/cat.ts) has its own two voices, so a cat sounds like itself. */
+export const COAT_MEWS: string[][] = [
+  ['mew01', 'mew08'], // ginger: warm, a bit deeper
+  ['mew07', 'mew10'], // grey tabby
+  ['mew05', 'mew02'], // siamese: high and chatty
+  ['mew09', 'mew01'], // black: the lowest voices
+  ['mew04', 'mew03'], // white
+  ['mew06', 'mew02'], // calico: kitten-like
 ];
 
 const pick = <T>(xs: T[]): T => xs[Math.floor(Math.random() * xs.length)];
@@ -42,6 +43,10 @@ class Sfx {
   private combo = 0;
   private lastPop = 0;
   private lastMew = 0;
+  /** The meow still sounding, faded out when the next one starts so quick escapes don't pile up. */
+  private voice: GainNode | null = null;
+  /** Alternates each coat between its two voices. */
+  private turn = [0, 0, 0, 0, 0, 0];
 
   /** Called when the app goes to the background, so nothing keeps playing. */
   suspend(): void {
@@ -96,25 +101,45 @@ class Sfx {
   }
 
   /**
-   * Plays a recording softly: a small random pitch/speed change keeps repeats from sounding
-   * canned, and a gentle low-pass takes the edge off. Returns false if it isn't loaded yet.
+   * Plays a recording: a small random pitch/speed change (about ±3%) keeps repeats from sounding
+   * canned. Returns the voice's gain node, or null if the sample isn't decoded yet.
    */
-  private play(name: string, t: number, vol: number, rate = 1): boolean {
+  private play(name: string, t: number, vol: number, rate = 1): GainNode | null {
     const a = this.ready();
     const buf = this.samples.get(name);
-    if (!a || !buf) return false;
+    if (!a || !buf) return null;
     const src = a.ctx.createBufferSource();
     src.buffer = buf;
-    src.playbackRate.value = rate * (0.95 + Math.random() * 0.1);
-    const lp = a.ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 4200;
-    lp.Q.value = 0.5;
+    src.playbackRate.value = rate * (0.97 + Math.random() * 0.06);
     const g = a.ctx.createGain();
     g.gain.value = vol;
-    src.connect(lp).connect(g).connect(a.out);
+    src.connect(g).connect(a.out);
     src.start(t);
+    src.onended = () => g.disconnect();
+    return g;
+  }
+
+  /** A meow that takes over from the previous one (which fades out in 90 ms). */
+  private meow(name: string, vol: number, rate: number): boolean {
+    const a = this.ready();
+    if (!a) return false;
+    const t = a.ctx.currentTime;
+    const g = this.play(name, t, vol, rate);
+    if (!g) return false;
+    const prev = this.voice;
+    if (prev) {
+      prev.gain.cancelScheduledValues(t);
+      prev.gain.setValueAtTime(prev.gain.value, t);
+      prev.gain.linearRampToValueAtTime(0, t + 0.09);
+    }
+    this.voice = g;
     return true;
+  }
+
+  private coatVoice(coat: number): string {
+    const c = ((coat % COAT_MEWS.length) + COAT_MEWS.length) % COAT_MEWS.length;
+    this.turn[c] ^= 1;
+    return COAT_MEWS[c][this.turn[c]];
   }
 
   setMusic(on: boolean): void {
@@ -147,10 +172,8 @@ class Sfx {
     // rapid escapes would turn into a choir: one mew per 160 ms is plenty
     if (now - this.lastMew < 160) return;
     this.lastMew = now;
-    const rate = 1 + this.combo * 0.015;
-    if (!this.play(pick(COAT_MEWS[coat % COAT_MEWS.length]), a.ctx.currentTime, 0.42, rate)) {
-      happyMew(a.ctx, a.out, a.ctx.currentTime, coat, rate);
-    }
+    const rate = 1 + this.combo * 0.012;
+    if (!this.meow(this.coatVoice(coat), 0.4, rate)) happyMew(a.ctx, a.out, a.ctx.currentTime, coat, rate);
   }
 
   /** A cat runs into another one: a grumpy mrrow and a soft thud. */
@@ -158,48 +181,61 @@ class Sfx {
     const a = this.ready();
     if (!a) return;
     const t = a.ctx.currentTime;
-    if (this.play(pick(GRUMPY), t, 0.4, 0.97)) tone(a.ctx, a.out, t, 110, 0.08, 'sine', 0.14, 70);
+    if (this.meow(pick(GRUMPY), 0.38, 0.98)) tone(a.ctx, a.out, t, 110, 0.08, 'sine', 0.12, 70);
     else grumpyMrrow(a.ctx, a.out, t, coat);
+  }
+
+  /** A sleepy cat wakes up: a soft "mrrp?" trill. */
+  wake(): void {
+    const a = this.ready();
+    if (!a) return;
+    if (!this.meow('trill1', 0.42, 1)) this.hint();
   }
 
   /** Home screen cats answering a tap. */
   mew(coat: number): void {
     const a = this.ready();
     if (!a) return;
-    if (!this.play(pick(COAT_MEWS[coat % COAT_MEWS.length]), a.ctx.currentTime, 0.4, 1.03)) {
-      happyMew(a.ctx, a.out, a.ctx.currentTime, coat, 1.05);
-    }
+    if (!this.meow(this.coatVoice(coat), 0.4, 1.02)) happyMew(a.ctx, a.out, a.ctx.currentTime, coat, 1.05);
   }
 
+  /** Buttons: a soft wooden tick, not a beep. */
   click(): void {
     const a = this.ready();
-    if (a) tone(a.ctx, a.out, a.ctx.currentTime, 880, 0.05, 'triangle', 0.25, 660);
+    if (a) tone(a.ctx, a.out, a.ctx.currentTime, 740, 0.06, 'sine', 0.18, 520);
   }
 
-  /** Level done: a short chime and a happy cat; a perfect run adds a soft sparkle on top. */
+  /** Level done: a short chime and a happy cat; a perfect run adds a sparkle and a contented purr. */
   win(perfect = false): void {
     const a = this.ready();
     if (!a) return;
     const t = a.ctx.currentTime;
-    [523, 659, 784, 1047].forEach((f, i) => tone(a.ctx, a.out, t + i * 0.09, f, 0.22, 'triangle', 0.3));
-    tone(a.ctx, a.out, t + 0.36, 1568, 0.4, 'sine', 0.18);
-    if (perfect) [2093, 2637, 3136].forEach((f, i) => tone(a.ctx, a.out, t + 0.5 + i * 0.07, f, 0.25, 'sine', 0.08));
-    if (!this.play(pick(HAPPY), t + 0.45, 0.4, 1.02)) happyMew(a.ctx, a.out, t + 0.5, 4, 1.1);
+    [523, 659, 784, 1047].forEach((f, i) => tone(a.ctx, a.out, t + i * 0.09, f, 0.22, 'triangle', 0.24));
+    tone(a.ctx, a.out, t + 0.36, 1568, 0.4, 'sine', 0.14);
+    if (perfect) {
+      [2093, 2637, 3136].forEach((f, i) => tone(a.ctx, a.out, t + 0.5 + i * 0.07, f, 0.25, 'sine', 0.06));
+      this.play('purr1', t + 0.9, 0.45);
+    }
+    // let the last cat's own meow finish before the happy one
+    const at = Math.max(t + 0.45, t + 0.75 - (performance.now() - this.lastMew) / 1000);
+    if (!this.play(pick(HAPPY), at, 0.38, 1.02)) happyMew(a.ctx, a.out, at, 4, 1.1);
   }
 
+  /** Out of lives or time, or cornered: two falling notes and a disappointed meow. */
   lose(): void {
     const a = this.ready();
     if (!a) return;
     const t = a.ctx.currentTime;
-    [392, 330, 262].forEach((f, i) => tone(a.ctx, a.out, t + i * 0.14, f, 0.25, 'triangle', 0.3, f * 0.94));
+    [392, 311].forEach((f, i) => tone(a.ctx, a.out, t + i * 0.16, f, 0.3, 'sine', 0.2, f * 0.94));
+    this.play('sad1', t + 0.3, 0.32, 1);
   }
 
   hint(): void {
     const a = this.ready();
     if (!a) return;
     const t = a.ctx.currentTime;
-    tone(a.ctx, a.out, t, 1200, 0.15, 'sine', 0.25, 1600);
-    tone(a.ctx, a.out, t + 0.08, 1800, 0.2, 'sine', 0.15, 2400);
+    tone(a.ctx, a.out, t, 1200, 0.15, 'sine', 0.2, 1600);
+    tone(a.ctx, a.out, t + 0.08, 1800, 0.2, 'sine', 0.12, 2400);
   }
 }
 

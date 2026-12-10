@@ -63,7 +63,7 @@ const PAGE_HELPERS = () => {
     tap(cat) {
       const kk = window.__kk, board = document.getElementById('board');
       const c = kk.renderer.cellCenter(cat.x, cat.y), r = board.getBoundingClientRect();
-      const before = kk.state.history.length, lives = kk.state.lives;
+      const before = kk.state.history.length, lives = kk.state.lives, asleep = kk.state.asleep.size;
       board.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + c.px, clientY: r.top + c.py, bubbles: true }));
       const t = this.now();
       if (kk.state.history.length > before) {
@@ -71,6 +71,7 @@ const PAGE_HELPERS = () => {
         this.lastExit = t;
         this.events.push(`${t.toFixed(3)}:e:${cat.coat}:${this.combo}`);
       } else if (kk.state.lives < lives) this.events.push(`${(t + 0.12).toFixed(3)}:b:${cat.coat}`);
+      else if (kk.state.asleep.size < asleep) this.events.push(`${t.toFixed(3)}:k:${cat.coat}`);
     },
     mark(kind) { this.events.push(`${this.now().toFixed(3)}:${kind}:0`); },
   };

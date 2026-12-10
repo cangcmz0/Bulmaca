@@ -283,7 +283,7 @@ $('board').addEventListener('pointerdown', (e) => {
   const res = state.tap(cell.x, cell.y);
   if (res.kind === 'wake') {
     renderer.wake(res.cat);
-    sfx.hint();
+    sfx.wake();
     vibrate(10);
     renderWake();
   } else if (res.kind === 'exit') {
@@ -596,14 +596,14 @@ $('wake-btn').addEventListener('click', () => {
         if (state && (await watchRewarded())) {
           state.wakeAll().forEach((c: Cat) => renderer.wake(c));
           renderWake();
-          sfx.hint();
+          sfx.wake();
         }
       },
     },
     ...hintAction(HINT_COST.wake, 'whatWake', () => {
       state?.wakeAll().forEach((c: Cat) => renderer.wake(c));
       renderWake();
-      sfx.hint();
+      sfx.wake();
     }),
     { label: t('cancel'), run: closeModal },
   ]);
