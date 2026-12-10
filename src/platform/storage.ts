@@ -35,6 +35,9 @@ export interface SaveData {
   /** YYYY-MM-DD of the last "watch an ad for stars" in the collection, and how many that day. */
   adStarsDay: string | null;
   adStarsCount: number;
+  /** Remove Ads: YYYY-MM-DD of the last free "+2 hints" from the hint button, and how many that day. */
+  freeHintsDay: string | null;
+  freeHintsCount: number;
 }
 
 const KEY = 'kedi-kacisi-save-v1';
@@ -63,6 +66,8 @@ const DEFAULTS: SaveData = {
   grantedTokens: [],
   adStarsDay: null,
   adStarsCount: 0,
+  freeHintsDay: null,
+  freeHintsCount: 0,
 };
 
 /** A fresh copy, so the shared defaults' objects and arrays are never mutated through a save. */
@@ -102,6 +107,7 @@ export function sanitize(raw: unknown): SaveData {
   d.starsSpent = Math.max(0, d.starsSpent);
   d.bonusStars = Math.max(0, d.bonusStars);
   d.adStarsCount = Math.max(0, Math.floor(d.adStarsCount));
+  d.freeHintsCount = Math.max(0, Math.floor(d.freeHintsCount));
   return d;
 }
 

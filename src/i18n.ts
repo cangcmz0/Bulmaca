@@ -20,6 +20,8 @@ const STRINGS = {
     retry: 'Baştan başla',
     hintTitle: 'İpucu bitti',
     hintText: 'Kısa bir reklam izle ya da mağazadan ipucu al.',
+    hintTextFree: 'Reklamsız sürümün hediyesi: bugün {n} kez ücretsiz ipucu alabilirsin.',
+    hintTextFreeDone: 'Bugünkü ücretsiz ipuçların bitti. Yıldızla ya da mağazadan ipucu alabilirsin.',
     watchHint: '📺 Reklam izle, +2 ipucu',
     cancel: 'Vazgeç',
     adTest: 'Test reklamı',
@@ -54,6 +56,7 @@ const STRINGS = {
     wakeAll: 'Uyandır',
     wakeAllTitle: 'Hepsini uyandır',
     wakeAllText: 'Kısa bir reklam izle, bütün uykucu kediler uyansın.',
+    wakeAllTextFree: 'Bütün uykucu kediler uyansın mı?',
     watchWake: '📺 Reklam izle, hepsini uyandır',
     perfect: 'Kusursuz!',
     combo3: 'Süper',
@@ -85,7 +88,7 @@ const STRINGS = {
     badgeBest: 'En avantajlı',
     badgeDeal: '%33 indirim',
     thanks: 'Teşekkürler! 💛',
-    noAdsDone: 'Zorunlu reklamlar kalktı. Ödüllü reklamlar isteğe bağlı olarak ipucu kazanmak için duruyor.',
+    noAdsDone: 'Bütün reklamlar kalktı! Reklamlı ödüller artık reklamsız ve ücretsiz.',
     hintsAdded: '+{n} ipucu eklendi 💡',
     buyFailed: 'Satın alma tamamlanamadı, ücret alınmadı.',
     spendHint: '💡 {n} ipucu: {what}',
@@ -97,7 +100,7 @@ const STRINGS = {
     whatWake: 'hepsini uyandır',
     getHints: '🛒 İpucu al',
     starterTitle: 'Başlangıç Paketi',
-    starterText: 'Zorunlu reklamlar sonsuza dek kalksın, üstüne 60 ipucu. Tek seferlik %33 indirim.',
+    starterText: 'Bütün reklamlar sonsuza dek kalksın, ödüller reklamsız gelsin, üstüne 60 ipucu. Tek seferlik %33 indirim.',
     noThanks: 'Hayır, teşekkürler',
     removeAdsSetting: '🚫 Reklamları kaldır',
     remindScared: '😰 Terleyen kediler TERS yöne, geri geri kaçar!',
@@ -106,6 +109,7 @@ const STRINGS = {
     trappedTitle: 'Kıstırıldın!',
     trappedText: 'Başka hamle kalmadı: son hamlenle fırıldaklar kilitlendi, buradan çıkış yok. Yanlış hamleyi geri al ve başka yerden dene.',
     trappedAdNote: 'Reklam izlersen yanlış hamlen geri alınır ve hatalı kedi işaretlenir.',
+    trappedNoteFree: 'Geri alırsan yanlış hamlen silinir ve hatalı kedi işaretlenir.',
     watchUndo: '📺 Reklam izle, yanlış hamleyi geri al',
     wrongMove: '❌ İşaretli kediyi şimdi kaçırma, başka bir hamle dene!',
     adStarting: '📺 Reklam başlıyor…',
@@ -182,6 +186,8 @@ const STRINGS = {
     retry: 'Restart',
     hintTitle: 'No hints left',
     hintText: 'Watch a short ad, or get hints in the shop.',
+    hintTextFree: 'A No Ads perk: take free hints, {n} more times today.',
+    hintTextFreeDone: "Today's free hints are used up. Get hints with stars or in the shop.",
     watchHint: '📺 Watch ad, +2 hints',
     cancel: 'Cancel',
     adTest: 'Test ad',
@@ -216,6 +222,7 @@ const STRINGS = {
     wakeAll: 'Wake',
     wakeAllTitle: 'Wake them all',
     wakeAllText: 'Watch a short ad to wake every sleepy cat.',
+    wakeAllTextFree: 'Wake every sleepy cat?',
     watchWake: '📺 Watch ad, wake all',
     perfect: 'Flawless!',
     combo3: 'Great',
@@ -247,7 +254,7 @@ const STRINGS = {
     badgeBest: 'Best value',
     badgeDeal: '33% off',
     thanks: 'Thank you! 💛',
-    noAdsDone: 'Forced ads are gone. Optional reward videos stay, for free hints.',
+    noAdsDone: 'All ads are gone! Ad rewards are now free, with no ads.',
     hintsAdded: '+{n} hints added 💡',
     buyFailed: 'The purchase did not go through. You were not charged.',
     spendHint: '💡 {n} hints: {what}',
@@ -259,7 +266,7 @@ const STRINGS = {
     whatWake: 'wake all',
     getHints: '🛒 Get hints',
     starterTitle: 'Starter Pack',
-    starterText: 'Remove forced ads forever and get 60 hints on top. One-time 33% off.',
+    starterText: 'Remove every ad forever, get rewards without ads, plus 60 hints. One-time 33% off.',
     noThanks: 'No thanks',
     removeAdsSetting: '🚫 Remove ads',
     remindScared: '😰 Sweating cats run BACKWARDS, away from where they look!',
@@ -268,6 +275,7 @@ const STRINGS = {
     trappedTitle: 'Cornered!',
     trappedText: 'No moves left: your last move locked the spinners, there is no way out from here. Undo the wrong move and try somewhere else.',
     trappedAdNote: 'Watch an ad to undo your wrong move; the culprit cat gets marked.',
+    trappedNoteFree: 'Undo removes your wrong move; the culprit cat gets marked.',
     watchUndo: '📺 Watch ad, undo wrong move',
     wrongMove: "❌ Don't free the marked cat yet, try another move!",
     adStarting: '📺 Ad starting…',
@@ -342,3 +350,23 @@ export function t(key: Key): string {
 }
 
 export const LANG = lang;
+
+/** The "watch an ad" start of every rewarded offer's label, per language. */
+export const AD_PREFIX: Record<keyof typeof STRINGS, string> = { tr: '📺 Reklam izle, ', en: '📺 Watch ad, ' };
+
+/** Labels of the offers that play a rewarded ad. */
+export const AD_OFFERS = [
+  'watchLife', 'watchHint', 'watchTime', 'skip', 'tripleReward', 'watchWake', 'watchUndo', 'giftTriple',
+  'bonusHint', 'adStars', 'bonusStars',
+] as const satisfies readonly Key[];
+
+/**
+ * An ad offer's label. With Remove Ads there is no ad: the reward comes straight away, so the
+ * "📺 Watch ad," part becomes a gift: "📺 Watch ad, +1 life" → "🎁 +1 life".
+ */
+export function offerLabel(key: (typeof AD_OFFERS)[number], noAds: boolean, l: keyof typeof STRINGS = lang): string {
+  const text: string = STRINGS[l][key];
+  if (!noAds || !text.startsWith(AD_PREFIX[l])) return text;
+  const rest = text.slice(AD_PREFIX[l].length);
+  return '🎁 ' + rest.charAt(0).toLocaleUpperCase(l === 'tr' ? 'tr-TR' : 'en-US') + rest.slice(1);
+}

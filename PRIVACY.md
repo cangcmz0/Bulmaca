@@ -38,7 +38,7 @@ Oyun yalnızca şu izinleri kullanır: **İnternet** ve **ağ durumu** (reklamla
 ### 6. Reklam tercihleriniz
 - Oyun içinde **Ayarlar → Reklam gizlilik seçenekleri** bölümünden onayınızı istediğiniz zaman değiştirebilir veya geri alabilirsiniz (AB/BK/İsviçre).
 - Android **Ayarlar → Gizlilik → Reklamlar** bölümünden reklam kimliğinizi sıfırlayabilir veya silebilirsiniz.
-- Reklamsız ürünü satın alarak zorunlu (geçiş) reklamları kaldırabilirsiniz; ödüllü reklamlar her zaman isteğe bağlıdır.
+- Reklamsız ürünü satın alarak **bütün reklamları** kaldırabilirsiniz: geçiş reklamları da ödüllü reklamlar da gösterilmez, reklamlı ödüller reklamsız verilir ve reklam SDK'sı hiç başlatılmaz. Reklamsız ürünü olmayanlar için ödüllü reklamlar her zaman isteğe bağlıdır.
 - Reklamlar Google'ın en fazla **“Ebeveyn rehberliği” (PG)** içerik derecesiyle sınırlandırılmıştır.
 
 ### 7. Yurt dışına aktarım
@@ -99,7 +99,7 @@ The Game uses only: **Internet** and **network state** (ads and purchases), **vi
 ### 6. Your ad choices
 - In the Game, **Settings → Ad privacy options** lets you change or withdraw consent at any time (EEA/UK/Switzerland).
 - In Android **Settings → Privacy → Ads** you can reset or delete your advertising ID.
-- Buying Remove Ads removes forced (interstitial) ads; rewarded ads are always optional.
+- Buying Remove Ads removes **every ad**: no interstitial and no rewarded ads are shown, ad rewards are given without an ad, and the ad SDK is not started at all. Without Remove Ads, rewarded ads are always optional.
 - Ads are limited to Google's **“Parental guidance” (PG)** content rating or lower.
 
 ### 7. International transfers

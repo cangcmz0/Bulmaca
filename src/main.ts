@@ -8,13 +8,13 @@ import { Capacitor } from '@capacitor/core';
 import { GameState } from './core/game';
 import { INTRO, TOTAL_LEVELS, dailyLevel, generateLevel, kindFor } from './core/generator';
 import type { Cat, CatKind } from './core/types';
-import { Key, LANG, t } from './i18n';
+import { AD_OFFERS, Key, LANG, offerLabel, t } from './i18n';
 import { ads } from './platform/ads';
 import { haptics, sfx, vibrate } from './platform/audio';
 import { CATALOG, CatalogItem, HINT_COST, ProductId, item } from './platform/catalog';
 import { COLLECTION, CollectionCat, boughtCoats, buyCat, findCat, isOwned, skinFor } from './platform/collection';
 import { RANKS, rankOf } from './platform/rank';
-import { adStarsLeft, grantAdStars } from './platform/adStars';
+import { adStarsLeft, freeHintsLeft, grantAdStars, takeFreeHints } from './platform/adStars';
 import { DAILY_STARS, STARS_PER_HINT, affordableHints, earnedStars, spendableStars, tradeStars } from './platform/stars';
 import { MONET, pacing } from './platform/monetization';
 import { store } from './platform/store';
@@ -78,6 +78,8 @@ let winPending = false;
 let clockStartsAt = 0;
 /** Failed attempts per level this session, used to offer "skip level". */
 const fails = new Map<number, number>();
+/** Remove Ads: free rescues used in this level attempt (see MONET.noAdsRescuesPerLevel). */
+let rescuesUsed = 0;
 let combo = 0;
 let lastExitAt = 0;
 let levelStartedAt = 0;
@@ -143,6 +145,7 @@ function startLevel(n: number): void {
   const level = isDaily ? dailyLevel(dailyDate) : generateLevel(n);
   state = new GameState(level);
   winPending = false;
+  rescuesUsed = 0;
   sfx.newLevel(level.number);
   // a different room every time a level starts
   const theme = nextTheme();
@@ -266,12 +269,35 @@ function clockRunning(now: number): boolean {
     !$('game').classList.contains('hidden');
 }
 
+/** An ad offer's label: "📺 Watch ad, …", or a "🎁 …" gift for Remove Ads owners. */
+const adOffer = (key: (typeof AD_OFFERS)[number]): string => offerLabel(key, data.noAds);
+
+/**
+ * In-level rescue (+1 life, +30 s, undo, wake all) behind a rewarded ad, or free with Remove Ads
+ * up to MONET.noAdsRescuesPerLevel times per attempt. `fallback` runs when no reward came.
+ */
+function rescueAction(key: (typeof AD_OFFERS)[number], apply: () => void, fallback: () => void): Action[] {
+  if (data.noAds && rescuesUsed >= MONET.noAdsRescuesPerLevel) return [];
+  return [{
+    label: adOffer(key), primary: true,
+    run: async () => {
+      closeModal();
+      if (state && (await watchRewarded(true))) {
+        if (data.noAds) rescuesUsed++;
+        apply();
+      } else fallback();
+    },
+  }];
+}
+
 /**
  * Plays a rewarded ad. `failOpen`: give the reward anyway when no ad can be shown (offline, no fill),
  * used for one-off rescues inside a level; rewards that can be saved up (hints, gift, skips) need a
  * real ad, otherwise they would be free without limit offline.
  */
 async function watchRewarded(failOpen: boolean): Promise<boolean> {
+  // Remove Ads takes every ad away: the reward simply comes (callers keep their own limits)
+  if (data.noAds) return true;
   // Always tell the player an ad is coming, never spring it on them. The cover blocks the board and
   // buttons until the ad is over, so nothing can change underneath it.
   const cover = $('ad-wait');
@@ -449,7 +475,7 @@ function finishWin(): void {
       // Rewarded "multiply your prize" right after a win is the best-performing ad slot in puzzles.
       openModal(art, t('bossWin'), withRank(t('bossReward')), [
         {
-          label: t('tripleReward'), primary: true,
+          label: adOffer('tripleReward'), primary: true,
           run: async () => {
             closeModal();
             if (await watchRewarded(false)) {
@@ -471,7 +497,7 @@ function finishWin(): void {
         // by turns: a hint, then stars for the collection
         const forStars = (data.wins / MONET.bonusOfferEvery) % 2 === 0;
         actions.push({
-          label: forStars ? t('bonusStars').replace('{n}', String(MONET.bonusStars)) : t('bonusHint'),
+          label: forStars ? adOffer('bonusStars').replace('{n}', String(MONET.bonusStars)) : adOffer('bonusHint'),
           run: async () => {
             closeModal();
             if (await watchRewarded(false)) {
@@ -532,32 +558,16 @@ function showLose(firstTime = true): void {
   }
   const actions: Action[] = [];
   if (reason === 'time') {
-    actions.push({
-      label: t('watchTime'), primary: true,
-      run: async () => {
-        closeModal();
-        if (state && (await watchRewarded(true))) state.addTime(MONET.rewardedSeconds);
-        else showLose(false);
-      },
-    });
+    actions.push(...rescueAction('watchTime', () => state!.addTime(MONET.rewardedSeconds), () => showLose(false)));
     actions.push(...hintAction(HINT_COST.time, 'whatTime', () => state!.addTime(MONET.rewardedSeconds)));
   } else {
-    actions.push({
-      label: t('watchLife'), primary: true,
-      run: async () => {
-        closeModal();
-        if (state && (await watchRewarded(true))) {
-          state.addLife(MONET.rewardedLives);
-          renderHearts(0);
-        } else showLose(false);
-      },
-    });
+    actions.push(...rescueAction('watchLife', () => { state!.addLife(MONET.rewardedLives); renderHearts(0); }, () => showLose(false)));
     actions.push(...hintAction(HINT_COST.life, 'whatLife', () => { state!.addLife(MONET.rewardedLives); renderHearts(0); }));
   }
   const tough = state.level.kind === 'hard' || state.level.kind === 'boss';
   if (!isDaily && tough && (fails.get(n) ?? 0) >= MONET.skipAfterFails) {
     actions.push({
-      label: t('skip'),
+      label: adOffer('skip'),
       run: async () => { closeModal(); if (await watchRewarded(false)) skipLevel(n); else showLose(false); },
     });
     actions.push(...hintAction(HINT_COST.skip, 'whatSkip', () => skipLevel(n)));
@@ -575,6 +585,8 @@ function showLose(firstTime = true): void {
     lives: [icons.brokenHeart, 'loseTitle', 'loseText'],
   };
   const [art, title, text] = copy[reason ?? 'lives'];
+  // free rescues used up (Remove Ads): "retry" becomes the main button
+  if (!actions.some((a) => a.primary)) actions[actions.length - 1].primary = true;
   openModal(art, t(title), t(text), actions);
 }
 
@@ -627,24 +639,20 @@ function showTrapped(firstTime: boolean): void {
     vibrate(80);
     fails.set(n, (fails.get(n) ?? 0) + 1);
   }
-  const actions: Action[] = [{
-    label: t('watchUndo'), primary: true,
-    run: async () => {
-      closeModal();
-      if (await watchRewarded(true)) undoToWinnable();
-      else showTrapped(false);
-    },
-  }, ...hintAction(HINT_COST.undo, 'whatUndo', () => undoToWinnable())];
+  const actions: Action[] = [
+    ...rescueAction('watchUndo', () => undoToWinnable(), () => showTrapped(false)),
+    ...hintAction(HINT_COST.undo, 'whatUndo', () => undoToWinnable()),
+  ];
   const tough = state.level.kind === 'hard' || state.level.kind === 'boss';
   if (!isDaily && tough && (fails.get(n) ?? 0) >= MONET.skipAfterFails) {
     actions.push({
-      label: t('skip'),
+      label: adOffer('skip'),
       run: async () => { closeModal(); if (await watchRewarded(false)) skipLevel(n); else showTrapped(false); },
     });
     actions.push(...hintAction(HINT_COST.skip, 'whatSkip', () => skipLevel(n)));
   }
-  actions.push({ label: t('retry'), run: () => { closeModal(); startLevel(n); } });
-  openModal('<span class="big-emoji">🪤</span>', t('trappedTitle'), t('trappedText'), actions, t('trappedAdNote'));
+  actions.push({ label: t('retry'), primary: !actions.some((a) => a.primary), run: () => { closeModal(); startLevel(n); } });
+  openModal('<span class="big-emoji">🪤</span>', t('trappedTitle'), t('trappedText'), actions, t(data.noAds ? 'trappedNoteFree' : 'trappedAdNote'));
 }
 
 $('hint-btn').addEventListener('click', () => {
@@ -667,20 +675,26 @@ $('hint-btn').addEventListener('click', () => {
     sfx.hint();
     return;
   }
-  openModal(icons.bulb, t('hintTitle'), t('hintText'), [
-    {
-      label: t('watchHint'), primary: true,
+  // Remove Ads: a few free "+2 hints" a day instead of the ad
+  const freeLeft = data.noAds ? freeHintsLeft(data, todayKey()) : 0;
+  const hintText = !data.noAds ? t('hintText')
+    : freeLeft > 0 ? t('hintTextFree').replace('{n}', String(freeLeft)) : t('hintTextFreeDone');
+  openModal(icons.bulb, t('hintTitle'), hintText, [
+    ...(!data.noAds || freeLeft > 0 ? [{
+      label: adOffer('watchHint'), primary: true,
       run: async () => {
         closeModal();
-        if (await watchRewarded(false)) {
+        if (data.noAds) {
+          if (!takeFreeHints(data, todayKey())) return;
+        } else if (await watchRewarded(false)) {
           data.hints += MONET.rewardedHints;
-          save(data);
-          renderHints();
-          // they watched for a hint: show it right away instead of making them tap again
-          if (state && !state.won) $('hint-btn').click();
-        }
+        } else return;
+        save(data);
+        renderHints();
+        // they got hints for a hint: show it right away instead of making them tap again
+        if (state && !state.won) $('hint-btn').click();
       },
-    },
+    }] : []),
     ...(affordableHints(data) >= 1 ? [{
       label: t('starHint').replace('{n}', String(STARS_PER_HINT)),
       run: () => {
@@ -699,18 +713,12 @@ $('hint-btn').addEventListener('click', () => {
 $('wake-btn').addEventListener('click', () => {
   sfx.unlock();
   if (!state || state.asleep.size === 0) return;
-  openModal('<span class="big-emoji">😴</span>', t('wakeAllTitle'), t('wakeAllText'), [
-    {
-      label: t('watchWake'), primary: true,
-      run: async () => {
-        closeModal();
-        if (state && (await watchRewarded(true))) {
-          state.wakeAll().forEach((c: Cat) => renderer.wake(c));
-          renderWake();
-          sfx.wake();
-        }
-      },
-    },
+  openModal('<span class="big-emoji">😴</span>', t('wakeAllTitle'), t(data.noAds ? 'wakeAllTextFree' : 'wakeAllText'), [
+    ...rescueAction('watchWake', () => {
+      state!.wakeAll().forEach((c: Cat) => renderer.wake(c));
+      renderWake();
+      sfx.wake();
+    }, () => {}),
     ...hintAction(HINT_COST.wake, 'whatWake', () => {
       state?.wakeAll().forEach((c: Cat) => renderer.wake(c));
       renderWake();
@@ -740,14 +748,15 @@ $('gift-btn').addEventListener('click', () => {
   };
   openModal('<span class="big-emoji">🎁</span>', t('giftTitle'), t('giftText'), [
     {
-      label: t('giftTriple'), primary: true,
+      label: adOffer('giftTriple'), primary: true,
       run: async () => {
         closeModal();
         if (!take()) return;
         claim(MONET.dailyGiftHints * ((await watchRewarded(false)) ? MONET.dailyGiftMultiplier : 1));
       },
     },
-    { label: t('giftTake'), run: () => { closeModal(); if (take()) claim(MONET.dailyGiftHints); } },
+    // with Remove Ads the triple gift is free, so a smaller choice would only be a trap
+    ...(data.noAds ? [] : [{ label: t('giftTake'), run: () => { closeModal(); if (take()) claim(MONET.dailyGiftHints); } }]),
   ]);
 });
 
@@ -946,7 +955,7 @@ function renderCollection(): void {
   // a few opt-in ads a day for stars: a steady way towards the next cat, never a grind
   const left = adStarsLeft(data, todayKey());
   const adBtn = $<HTMLButtonElement>('ad-stars');
-  $('ad-stars-label').textContent = t('adStars').replace('{n}', String(MONET.adStars));
+  $('ad-stars-label').textContent = adOffer('adStars').replace('{n}', String(MONET.adStars));
   $('ad-stars-sub').textContent = left > 0 ? t('adStarsLeft').replace('{n}', String(left)) : t('adStarsDone');
   adBtn.disabled = left <= 0;
   adBtn.onclick = async () => {
@@ -1076,7 +1085,7 @@ function openSettings(): void {
     },
   ];
   // Required by Google's consent rules for players in the EU/UK.
-  if (ads.privacyOptionsRequired()) {
+  if (!data.noAds && ads.privacyOptionsRequired()) {
     actions.push({ label: t('privacyOptions'), run: async () => { closeModal(); await ads.showPrivacyOptions(); } });
   }
   if (!data.noAds) actions.push({ label: t('removeAdsSetting'), run: openShop });
@@ -1173,7 +1182,8 @@ refreshHome();
 showScreen('home');
 // Consent form (where required) and ad SDK start, after the first frame so launch stays quick.
 requestAnimationFrame(() => {
-  void ads.init();
+  // Remove Ads owners never see an ad, so the ad SDK (and its consent form) never starts
+  if (!data.noAds) void ads.init();
   // Prices from Google Play, then quietly restore Remove Ads on a new phone or after reinstall.
   void store.init().then(() => restorePurchases(false));
 });

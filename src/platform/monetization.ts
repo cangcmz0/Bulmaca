@@ -38,6 +38,15 @@ export const MONET = {
   /** "Watch an ad for stars" in the collection: a few a day, so it never turns into a grind. */
   adStars: 5,
   adStarsPerDay: 3,
+
+  /**
+   * Remove Ads takes every ad away, rewarded ones too. Offers that needed an ad give their reward
+   * straight away instead, within limits so free rewards don't empty the game of challenge:
+   */
+  /** Free "+2 hints" from the hint button, times a day. */
+  noAdsFreeHintsPerDay: 3,
+  /** Free rescues (+1 life, +30 s, undo, wake all) per level attempt. */
+  noAdsRescuesPerLevel: 3,
 };
 
 class AdPacing {

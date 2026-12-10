@@ -7,9 +7,9 @@ Oyun teknik olarak hazır. Bu rehber, Play Console'da senin yapman gereken adım
 | | Durum |
 |---|---|
 | Hedef API | Android 16 (API 36), Play'in şu anki kuralı |
-| Paket | `release/Patikac-1.5.4.aab`, yükleme anahtarıyla imzalı |
+| Paket | `release/Patikac-1.5.5.aab`, yükleme anahtarıyla imzalı |
 | Paket adı | `com.patikac.game` (ilk yüklemeden sonra **asla değişmez**) |
-| Sürüm | 1.5.4 (versionCode 22) |
+| Sürüm | 1.5.5 (versionCode 23) |
 | Reklam | AdMob ödüllü ve geçiş reklamları, Google'ın AB onay formuyla birlikte. **Şimdilik test kimlikleriyle geliyor.** |
 | Satın alma | Google Play Billing 9.1: 5 ürün, oyun içi mağaza ve satın alımların geri yüklenmesi |
 | Simge, açılış ekranı, mağaza görselleri | `store/` klasöründe |
@@ -62,6 +62,13 @@ Play Console → **Para kazanma → Ürünler → Uygulama içi ürünler → Ü
 | `hints_15` | 15 ipucu | Tek seferlik (oyun tekrar tekrar alınmasını sağlar) | **$0.99** | **₺29,99** |
 | `hints_60` | 60 ipucu (en popüler) | Tek seferlik | **$2.99** | **₺79,99** |
 | `hints_200` | 200 ipucu (en avantajlı) | Tek seferlik | **$6.99** | **₺179,99** |
+
+**Ürün açıklaması** (Play her ürün için kısa bir açıklama ister):
+- `starter_pack`: "Bütün reklamlar kalkar, reklamlı ödüller reklamsız gelir. Üstüne 60 ipucu." / "Removes every ad; ad rewards come without ads. Plus 60 hints."
+- `remove_ads`: "Bütün reklamlar kalkar, reklamlı ödüller reklamsız gelir. Üstüne 10 ipucu." / "Removes every ad; ad rewards come without ads. Plus 10 hints."
+- İpucu paketleri: "{n} ipucu: ipucu, geri alma, +1 can, +30 sn için." / "{n} hints: for hints, undo, +1 life, +30 sec."
+
+**Reklamsız ne yapar:** Satın alan kişi **hiç reklam görmez**. Geçiş reklamı yok, ödüllü reklam yok, reklam SDK'sı ve onay penceresi hiç açılmaz. Reklamla verilen ödüller "🎁" düğmesiyle reklamsız verilir: ipucu düğmesinden günde 3 kez +2 ipucu, bölüm başına 3 kurtarma (+1 can, +30 sn, geri al, hepsini uyandır), günlük hediye ve boss ödülü hep 3 katı, kazanma bonusları ve koleksiyondaki +5 ⭐ (günde 3) ücretsiz.
 
 **Nasıl girilir:**
 1. Her ürün için varsayılan fiyatı **USD** olarak gir ve **"Döviz kurlarına göre diğer ülkelerin fiyatlarını ayarla"** seçeneğini kullan. Play diğer ülkeleri yerel alım gücüne göre otomatik fiyatlandırır.
@@ -120,11 +127,12 @@ Satın alımları Google Play kendisi işliyor. Oyun satın alma bilgisini bir s
 ## 6. Kapalı test (14 günlük sayaç)
 1. **Test → Kapalı test → Kanal oluştur**.
 2. Test kullanıcıları: en az **12 kişinin** Gmail adresini ekle (aile, arkadaş, test grupları).
-3. **Yeni sürüm oluştur → `release/Patikac-1.5.4.aab` dosyasını yükle**.
+3. **Yeni sürüm oluştur → `release/Patikac-1.5.5.aab` dosyasını yükle**.
    - İlk yüklemede **Play Uygulama İmzalama**'yı kabul et (önerilen). Google son imzayı kendisi atar, bizim anahtarımız yükleme anahtarı olarak kalır.
-   - Sürüm notu (1.5.4 için, Play'in `<dil>` etiketli kutusuna yapıştır):
+   - Sürüm notu (1.5.5 için, Play'in `<dil>` etiketli kutusuna yapıştır):
      ```
      <tr-TR>
+     • Reklamsız alanlar artık hiç reklam görmez, ödüller reklamsız gelir
      • Yeni sesler: her kaçan kedi bir melodinin notasını çalar, her bölüm küçük bir şarkı
      • 16 yeni kedi: koleksiyonda artık 36 kedi var (DJ, Ressam, Yılbaşı, Elmas…)
      • Ana ekranda Kediler ve Sıralama düğmeleri, rütbe merdiveni
@@ -132,6 +140,7 @@ Satın alımları Google Play kendisi işliyor. Oyun satın alma bilgisini bir s
      • Hata düzeltmeleri
      </tr-TR>
      <en-US>
+     • Remove Ads now removes every ad, and rewards come without ads
      • New sounds: every escaping cat plays the next note of a tune, each level is a little song
      • 16 new cats: the collection now has 36 (DJ, Artist, Jolly, Diamond…)
      • Cats and Ranking buttons on the home screen, a rank ladder
@@ -161,7 +170,7 @@ keyAlias=upload
 keyPassword=<aynı şifre>
 ```
 
-1. `android/app/build.gradle` içinde `versionCode`'u 1 artır (22 → 23), `versionName`'i ve `package.json` sürümünü güncelle.
+1. `android/app/build.gradle` içinde `versionCode`'u 1 artır (23 → 24), `versionName`'i ve `package.json` sürümünü güncelle.
 2. `npm run release` komutunu çalıştır.
 3. Çıktılar:
    - `android/app/build/outputs/bundle/release/app-release.aab` (Play'e yüklenecek olan)

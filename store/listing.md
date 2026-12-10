@@ -33,7 +33,7 @@ Sounds easy? Wait until the spinners show up.
 ★ Earn ranks, trade stars for hints, and play in a new room every level
 ★ Plays offline, one hand, in short or long sessions
 
-Free to play. Contains ads (rewarded ads are always optional) and optional in-app purchases (Remove Ads, hint packs).
+Free to play. Contains ads (rewarded ads are always optional) and optional in-app purchases: Remove Ads takes away every ad, and rewards come without ads; hint packs.
 ```
 
 ---
@@ -67,7 +67,7 @@ Kolay mı sandın? Fırıldaklar gelene kadar bekle.
 ★ Rütbe kazan, yıldızları ipucuna çevir, her bölümde yeni bir odada oyna
 ★ İnternetsiz, tek elle, kısa ya da uzun oyna
 
-Ücretsizdir. Reklam içerir (ödüllü reklamlar her zaman isteğe bağlıdır) ve isteğe bağlı uygulama içi satın alımlar (reklamsız sürüm, ipucu paketleri) sunar.
+Ücretsizdir. Reklam içerir (ödüllü reklamlar her zaman isteğe bağlıdır) ve isteğe bağlı uygulama içi satın alımlar sunar: Reklamsız sürüm bütün reklamları kaldırır, ödüller reklamsız gelir; ipucu paketleri.
 ```
 
 ---
