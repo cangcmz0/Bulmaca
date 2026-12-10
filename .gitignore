@@ -13,3 +13,4 @@ release/
 store/videos/
 store/audio-preview/
 dist-artifact
+scripts/blender/.render/

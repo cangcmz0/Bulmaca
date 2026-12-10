@@ -25,4 +25,8 @@ Every cat voice in `src/assets/sfx/` is a recording of a real cat from [Freesoun
 | `trill1.mp3` | trill (waking up) | [Cat trills shortly (calm/quiet)](https://freesound.org/s/850104/) | CatPhony | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `purr1.mp3` | purr (perfect win) | [Cat short purr](https://freesound.org/s/436542/) | Mafon2 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
-Everything else (graphics, music, UI sounds) is generated in code.
+## Art
+
+The collection portraits (`src/assets/cats/`) and the nine room backgrounds (`src/assets/rooms/`) were modelled and rendered for this game in [Blender](https://www.blender.org) (Cycles). The scenes are built from code: `scripts/blender/cats.py` and `scripts/blender/rooms.py` reproduce every picture (`pip install bpy pillow`, then run the script with that Python).
+
+Everything else (in-game cats, UI, music, UI sounds) is drawn or generated in code.

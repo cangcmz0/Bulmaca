@@ -42,6 +42,11 @@ export class HomeScene {
     canvas.addEventListener('pointerdown', (e) => this.tap(e));
   }
 
+  /** Which coats sit on the cushion: front (big) cat, then the two beside it. */
+  setCoats(coats: [number, number, number]): void {
+    this.cats.forEach((c, i) => (c.coat = coats[i]));
+  }
+
   start(): void {
     if (this.running) return;
     this.running = true;

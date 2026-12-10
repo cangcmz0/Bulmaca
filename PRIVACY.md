@@ -33,7 +33,7 @@ Bağlantılar: [Google Gizlilik Politikası](https://policies.google.com/privacy
 - **Satın aldığınız ürünlerin teslimi ve geri yüklenmesi:** sözleşmenin kurulması ve ifası (KVKK m.5/2-c; GDPR m.6/1-b).
 
 ### 5. Uygulama izinleri
-Oyun yalnızca şu izinleri kullanır: **İnternet** ve **ağ durumu** (reklamlar ve satın almalar için), **titreşim** (dokunma geri bildirimi), **reklam kimliği** ve Android **reklam hizmetleri** (reklam ölçümü), **Google Play faturalandırma** (satın almalar). Kamera, mikrofon, konum, rehber, depolama veya SMS izni **kullanılmaz**.
+Oyun yalnızca şu izinleri kullanır: **İnternet** ve **ağ durumu** (reklamlar ve satın almalar için), **titreşim** (dokunma geri bildirimi), **reklam kimliği** ve Android **reklam hizmetleri** (reklam ölçümü), **Google Play faturalandırma** (satın almalar). Bunlara ek olarak Google kütüphaneleri, arka plan işleri için Android'in standart sistem izinlerini (uyanık tutma, ön plan hizmeti) ekler. Kamera, mikrofon, konum, rehber, depolama veya SMS izni **kullanılmaz**.
 
 ### 6. Reklam tercihleriniz
 - Oyun içinde **Ayarlar → Reklam gizlilik seçenekleri** bölümünden onayınızı istediğiniz zaman değiştirebilir veya geri alabilirsiniz (AB/BK/İsviçre).
@@ -94,7 +94,7 @@ Links: [Google Privacy Policy](https://policies.google.com/privacy) · [How Goog
 - **Delivering and restoring items you buy:** performance of a contract (GDPR Art. 6(1)(b); KVKK Art. 5(2)(c)).
 
 ### 5. App permissions
-The Game uses only: **Internet** and **network state** (ads and purchases), **vibration** (haptic feedback), **advertising ID** and Android **ad services** (ad measurement), and **Google Play billing** (purchases). It does **not** use camera, microphone, location, contacts, storage or SMS permissions.
+The Game uses only: **Internet** and **network state** (ads and purchases), **vibration** (haptic feedback), **advertising ID** and Android **ad services** (ad measurement), and **Google Play billing** (purchases). Google's libraries also add standard Android system permissions for background work (wake lock, foreground service). It does **not** use camera, microphone, location, contacts, storage or SMS permissions.
 
 ### 6. Your ad choices
 - In the Game, **Settings → Ad privacy options** lets you change or withdraw consent at any time (EEA/UK/Switzerland).

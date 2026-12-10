@@ -7,9 +7,9 @@ Oyun teknik olarak hazır. Bu rehber, Play Console'da senin yapman gereken adım
 | | Durum |
 |---|---|
 | Hedef API | Android 16 (API 36), Play'in şu anki kuralı |
-| Paket | `release/Patikac-1.4.0.aab`, yükleme anahtarıyla imzalı |
+| Paket | `release/Patikac-1.5.0.aab`, yükleme anahtarıyla imzalı |
 | Paket adı | `com.patikac.game` (ilk yüklemeden sonra **asla değişmez**) |
-| Sürüm | 1.4.0 (versionCode 17) |
+| Sürüm | 1.5.0 (versionCode 18) |
 | Reklam | AdMob ödüllü ve geçiş reklamları, Google'ın AB onay formuyla birlikte. **Şimdilik test kimlikleriyle geliyor.** |
 | Satın alma | Google Play Billing 9.1: 5 ürün, oyun içi mağaza ve satın alımların geri yüklenmesi |
 | Simge, açılış ekranı, mağaza görselleri | `store/` klasöründe |
@@ -26,11 +26,13 @@ Oyun teknik olarak hazır. Bu rehber, Play Console'da senin yapman gereken adım
 3. **Kişisel hesaplarda kural:** Production'a çıkmadan önce **en az 12 test kullanıcısıyla, aralıksız 14 gün kapalı test** zorunlu. Bu yüzden kapalı teste hemen başla (5. adım).
 
 ## 2. Gizlilik politikası ve kullanım koşulları
-Repo herkese açık, iki belge de repoda duruyor ve girişsiz görüntülenebiliyor:
-- Gizlilik politikası: `https://github.com/cangcmz0/Bulmaca/blob/ccr-ec313aae-fc735w/PRIVACY.md`
-- Kullanım koşulları: `https://github.com/cangcmz0/Bulmaca/blob/ccr-ec313aae-fc735w/TERMS.md`
+**Oyunun içinde:** iki belge 1.5.0'dan itibaren uygulamanın içine gömülü (`public/legal/`). **Ayarlar → Gizlilik politikası / Kullanım koşulları** internet olmadan da açılıyor.
 
-Oyundaki **Ayarlar → Gizlilik politikası / Kullanım koşulları** butonları bu adresleri açıyor. Play Console'daki gizlilik politikası alanına birinci adresi yaz. İstersen aynı metni Google Sites'a da koyabilirsin (`release/*-Google-Sites.txt`).
+**Play Console için herkese açık bir adres gerekiyor.** GitHub deposu özel olduğu için `github.com/...` bağlantıları başkalarında 404 veriyor; Play bu yüzden güncellemeyi reddedebilir. En kolay yol, Google Sites (ücretsiz):
+1. sites.google.com → **Boş site** → başlık: `Patikaç Gizlilik Politikası`.
+2. `release/Patikac-Gizlilik-Politikasi-Google-Sites.txt` içeriğini yapıştır → **Yayınla** (herkese açık).
+3. Aynısını kullanım koşulları için yap (`release/Patikac-Kullanim-Kosullari-Google-Sites.txt`).
+4. Gizlilik sayfasının adresini **Uygulama içeriği → Gizlilik politikası** alanına yaz. Gizli sekmede açılıp açılmadığını kontrol et.
 Metinler `PRIVACY.md` ve `TERMS.md` dosyalarında; değişiklikten sonra `python3 scripts/make-legal.py` HTML ve düz metin kopyaları yeniden üretir.
 
 ## 3. AdMob (gerçek reklam geliri için)
@@ -94,7 +96,8 @@ Sonra **Kontrol paneli → Uygulamanızı ayarlayın** listesini doldur:
 | Haber uygulaması | Hayır |
 | Devlet uygulaması / sağlık / finans | Hayır |
 | Veri güvenliği | Aşağıdaki tablo |
-| Gizlilik politikası | 2. adımdaki URL |
+| Gizlilik politikası | 2. adımdaki Google Sites adresi |
+| Reklam kimliği | **Evet** → amaçlar: Reklam, Analiz, Dolandırıcılık önleme |
 
 ### Veri güvenliği formu
 Oyunun kendisi veri toplamıyor, ilerleme sadece cihazda duruyor. Ama **AdMob SDK veri topluyor**, o yüzden şunları beyan et:
@@ -117,21 +120,23 @@ Satın alımları Google Play kendisi işliyor. Oyun satın alma bilgisini bir s
 ## 6. Kapalı test (14 günlük sayaç)
 1. **Test → Kapalı test → Kanal oluştur**.
 2. Test kullanıcıları: en az **12 kişinin** Gmail adresini ekle (aile, arkadaş, test grupları).
-3. **Yeni sürüm oluştur → `release/Patikac-1.4.0.aab` dosyasını yükle**.
+3. **Yeni sürüm oluştur → `release/Patikac-1.5.0.aab` dosyasını yükle**.
    - İlk yüklemede **Play Uygulama İmzalama**'yı kabul et (önerilen). Google son imzayı kendisi atar, bizim anahtarımız yükleme anahtarı olarak kalır.
-   - Sürüm notu (1.4.0 için, Play'in `<dil>` etiketli kutusuna yapıştır):
+   - Sürüm notu (1.5.0 için, Play'in `<dil>` etiketli kutusuna yapıştır):
      ```
      <tr-TR>
-     • Gerçek, yumuşak kedi sesleri
-     • 100.000 bölüm
-     • Mağaza fiyatları güncellendi
-     • Hata düzeltmeleri ve iyileştirmeler
+     • Kedi koleksiyonu: yıldızlarınla 20 kediyi sahiplen
+     • Yıldızları ipucuna çevir, rütbe kazan
+     • Her bölümde yeni bir oda: 9 yeni çizim arka plan
+     • Temiz, gerçek kedi sesleri
+     • Satın alma ve reklam düzeltmeleri, daha hızlı boss bölümleri
      </tr-TR>
      <en-US>
-     • Real, gentle cat sounds
-     • 100,000 levels
-     • Updated shop prices
-     • Bug fixes and improvements
+     • Cat collection: adopt 20 cats with your stars
+     • Trade stars for hints and earn ranks
+     • A new room every level: 9 new illustrated backgrounds
+     • Clean, real cat sounds
+     • Purchase and ad fixes, faster boss levels
      </en-US>
      ```
 4. İncelemeye gönder. Onay gelince test kullanıcılarına katılım linkini gönder. **12 kişi katılıp 14 gün boyunca kalmalı.** Arada oynamaları ve geri bildirim vermeleri iyi olur, Google etkileşime de bakıyor.
@@ -156,7 +161,7 @@ keyAlias=upload
 keyPassword=<aynı şifre>
 ```
 
-1. `android/app/build.gradle` içinde `versionCode`'u 1 artır (16 → 17), `versionName`'i güncelle.
+1. `android/app/build.gradle` içinde `versionCode`'u 1 artır (18 → 19), `versionName`'i ve `package.json` sürümünü güncelle.
 2. `npm run release` komutunu çalıştır.
 3. Çıktılar:
    - `android/app/build/outputs/bundle/release/app-release.aab` (Play'e yüklenecek olan)

@@ -257,8 +257,12 @@ function harden(rng: Rng, w: number, h: number, mask: boolean[], cats: Cat[], bu
   let cur = cats.map((c) => ({ ...c }));
   let curScore = score(w, h, cur, goal);
   let polish = Math.min(200, Math.round(budget * 0.25));
+  // Give up on a goal the board can't reach instead of burning the whole budget (boss levels took
+  // over a second to build on a phone): stop after a long run without any improvement.
+  let stale = 0;
   for (let i = 0; i < budget; i++) {
     if (curScore.hit && polish-- <= 0) break;
+    if (++stale > 1500) break;
     const k = rng.int(cur.length);
     const c = cur[k];
     const dir = ((c.dir + 1 + rng.int(3)) % 4) as Dir;
@@ -268,7 +272,11 @@ function harden(rng: Rng, w: number, h: number, mask: boolean[], cats: Cat[], bu
     const next = cur.slice();
     next[k] = { ...c, dir };
     const sc = score(w, h, next, goal);
-    if (sc.sc >= curScore.sc && (sc.hit || !curScore.hit)) { cur = next; curScore = sc; }
+    if (sc.sc >= curScore.sc && (sc.hit || !curScore.hit)) {
+      if (sc.sc > curScore.sc || sc.hit !== curScore.hit) stale = 0;
+      cur = next;
+      curScore = sc;
+    }
   }
   return cur;
 }
@@ -425,8 +433,9 @@ export function generateLevel(n: number, salt = 0): Level {
 }
 
 /** Daily puzzle: same board for everyone on a given UTC day. */
+/** One puzzle per local calendar day, matching the day the game records as solved. */
 export function dailyLevel(date: Date): Level {
-  const key = date.getUTCFullYear() * 10000 + (date.getUTCMonth() + 1) * 100 + date.getUTCDate();
+  const key = date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
   const lvl = generateLevel(80, key);
   return { ...lvl, number: -1, kind: 'daily', timeLimit: null };
 }

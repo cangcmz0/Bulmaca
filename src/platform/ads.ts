@@ -9,6 +9,8 @@ import {
 import { t } from '../i18n';
 import { AD_CONFIG, USING_TEST_ADS } from './adConfig';
 
+export type RewardResult = 'earned' | 'skipped' | 'unavailable';
+
 /**
  * Ad abstraction. On Android it runs real AdMob ads (Google test ads until real IDs are set);
  * in the browser it shows a test overlay so every ad flow can be played end to end.
@@ -16,9 +18,13 @@ import { AD_CONFIG, USING_TEST_ADS } from './adConfig';
 export interface Ads {
   /** Consent + SDK start. Safe to call more than once. */
   init(): Promise<void>;
-  /** Resolves true when the player earned the reward. */
-  showRewarded(): Promise<boolean>;
-  showInterstitial(): Promise<void>;
+  /**
+   * 'earned': watched to the end; 'skipped': closed early; 'unavailable': no consent, no connection
+   * or no ad to show (the caller decides whether to give the reward anyway).
+   */
+  showRewarded(): Promise<RewardResult>;
+  /** Resolves true if an ad was actually shown. */
+  showInterstitial(): Promise<boolean>;
   /** True when the user must be offered a way to change their ad consent (EU/UK). */
   privacyOptionsRequired(): boolean;
   showPrivacyOptions(): Promise<void>;
@@ -52,12 +58,13 @@ class TestAds implements Ads {
     });
   }
 
-  showRewarded(): Promise<boolean> {
-    return this.show(3, true);
+  async showRewarded(): Promise<RewardResult> {
+    return (await this.show(3, true)) ? 'earned' : 'skipped';
   }
 
-  async showInterstitial(): Promise<void> {
+  async showInterstitial(): Promise<boolean> {
     await this.show(2, false);
+    return true;
   }
 
   privacyOptionsRequired(): boolean {
@@ -82,6 +89,11 @@ class AdMobAds implements Ads {
     return this.started;
   }
 
+  /** Lets the next ad request try consent and the SDK again (the game may have started offline). */
+  private retryLater(): void {
+    this.started = null;
+  }
+
   private async start(): Promise<void> {
     try {
       // Google's UMP consent form (EU/UK/Switzerland); elsewhere this returns NOT_REQUIRED.
@@ -93,11 +105,19 @@ class AdMobAds implements Ads {
       this.privacyRequired = String(info.privacyOptionsRequirementStatus) === 'REQUIRED';
       this.canRequest = info.canRequestAds;
     } catch {
-      // Consent service unreachable (offline): try again next launch, keep the game playable.
+      // Consent service unreachable (offline): keep the game playable and ask again on the next ad.
       this.canRequest = false;
+      this.retryLater();
+      return;
     }
     if (!this.canRequest) return;
-    await AdMob.initialize({ maxAdContentRating: MaxAdContentRating.ParentalGuidance });
+    try {
+      await AdMob.initialize({ maxAdContentRating: MaxAdContentRating.ParentalGuidance });
+    } catch {
+      this.canRequest = false;
+      this.retryLater();
+      return;
+    }
     void this.loadRewarded();
     void this.loadInterstitial();
   }
@@ -124,53 +144,54 @@ class AdMobAds implements Ads {
     return this.interstitialReady;
   }
 
-  async showRewarded(): Promise<boolean> {
-    await this.init();
-    // No consent, no connection or no ad available: never punish the player for it.
-    if (!this.canRequest) return true;
+  async showRewarded(): Promise<RewardResult> {
+    await withTimeout(this.init(), 6000).catch(() => undefined);
+    if (!this.canRequest) return 'unavailable';
     const loaded = this.rewardedReady || (await withTimeout(this.loadRewarded(), 8000).catch(() => false));
-    if (!loaded) return true;
+    if (!loaded) return 'unavailable';
     this.rewardedReady = false;
-    return new Promise<boolean>((resolve) => {
+    return new Promise<RewardResult>((resolve) => {
       let earned = false;
-      const subs = [
-        AdMob.addListener(RewardAdPluginEvents.Rewarded, () => { earned = true; }),
-        AdMob.addListener(RewardAdPluginEvents.Dismissed, () => done(earned)),
-        AdMob.addListener(RewardAdPluginEvents.FailedToShow, () => done(true)),
-      ];
       let finished = false;
-      const done = (ok: boolean) => {
+      const done = (r: RewardResult) => {
         if (finished) return;
         finished = true;
         subs.forEach((s) => void s.then((h) => h.remove()));
         void this.loadRewarded();
-        resolve(ok);
+        resolve(r);
       };
-      AdMob.showRewardVideoAd().catch(() => done(true));
+      const subs = [
+        AdMob.addListener(RewardAdPluginEvents.Rewarded, () => { earned = true; }),
+        // some ad networks report the reward just after the close event: give it a moment
+        AdMob.addListener(RewardAdPluginEvents.Dismissed, () => setTimeout(() => done(earned ? 'earned' : 'skipped'), 300)),
+        AdMob.addListener(RewardAdPluginEvents.FailedToShow, () => done('unavailable')),
+      ];
+      AdMob.showRewardVideoAd().catch(() => done('unavailable'));
     });
   }
 
-  async showInterstitial(): Promise<void> {
-    await this.init();
-    if (!this.canRequest || !this.interstitialReady) {
+  async showInterstitial(): Promise<boolean> {
+    await withTimeout(this.init(), 6000).catch(() => undefined);
+    if (!this.canRequest) return false;
+    if (!this.interstitialReady) {
       void this.loadInterstitial();
-      return;
+      return false;
     }
     this.interstitialReady = false;
-    await new Promise<void>((resolve) => {
-      const subs = [
-        AdMob.addListener(InterstitialAdPluginEvents.Dismissed, () => done()),
-        AdMob.addListener(InterstitialAdPluginEvents.FailedToShow, () => done()),
-      ];
+    return new Promise<boolean>((resolve) => {
       let finished = false;
-      const done = () => {
+      const done = (shown: boolean) => {
         if (finished) return;
         finished = true;
         subs.forEach((s) => void s.then((h) => h.remove()));
         void this.loadInterstitial();
-        resolve();
+        resolve(shown);
       };
-      AdMob.showInterstitial().catch(() => done());
+      const subs = [
+        AdMob.addListener(InterstitialAdPluginEvents.Dismissed, () => done(true)),
+        AdMob.addListener(InterstitialAdPluginEvents.FailedToShow, () => done(false)),
+      ];
+      AdMob.showInterstitial().catch(() => done(false));
     });
   }
 

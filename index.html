@@ -11,7 +11,7 @@
     <div id="app">
       <section id="home" class="screen">
         <div class="home-top">
-          <div class="chip" id="stars-chip"></div>
+          <button class="chip chip-btn" id="stars-chip"></button>
           <div class="home-top-right">
             <button class="icon-btn emoji-btn" id="shop-btn" aria-label="Mağaza">🛒</button>
             <button class="icon-btn" id="settings-btn" aria-label="Ayarlar"></button>
@@ -80,6 +80,36 @@
         </footer>
       </section>
 
+      <section id="collection" class="screen hidden">
+        <header class="hud">
+          <button class="icon-btn" id="col-back" aria-label="Geri"></button>
+          <div class="hud-title" data-t="collection"></div>
+          <div class="chip chip-sm" id="col-stars"></div>
+        </header>
+        <div class="col-scroll">
+          <div class="rank-card">
+            <div class="rank-row">
+              <span class="rank-medal" id="rank-medal"></span>
+              <div class="rank-text">
+                <div class="rank-label" data-t="rank"></div>
+                <div class="rank-name" id="rank-name"></div>
+              </div>
+            </div>
+            <div class="pc-track"><div class="pc-fill" id="rank-fill"></div></div>
+            <div class="rank-next" id="rank-next"></div>
+            <div class="col-stats" id="col-stats"></div>
+          </div>
+          <div class="section-title" data-t="tradeTitle"></div>
+          <div class="trade-row">
+            <button class="btn btn-secondary" id="trade-1"></button>
+            <button class="btn btn-secondary" id="trade-5"></button>
+          </div>
+          <div class="section-title"><span data-t="catsTitle"></span> <span id="col-count"></span></div>
+          <div class="cat-grid" id="cat-grid"></div>
+          <p class="col-note" data-t="starsHowTo"></p>
+        </div>
+      </section>
+
       <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
         <div class="card">
           <div class="card-art" id="modal-art"></div>
@@ -90,7 +120,12 @@
         </div>
       </div>
 
+      <div id="legal" class="legal hidden" role="dialog" aria-modal="true">
+        <div class="legal-bar"><button class="icon-btn" id="legal-close" aria-label="Kapat">✕</button></div>
+        <iframe id="legal-frame" title="Patikaç"></iframe>
+      </div>
       <div id="ad-notice" class="ad-notice hidden" role="status"></div>
+      <div id="ad-wait" class="ad-wait hidden" role="status"><div class="ad-wait-box"><span class="spinner"></span><span data-t="adStarting"></span></div></div>
       <div id="ad" class="ad hidden">
         <div class="ad-box">
           <div class="ad-title"></div>

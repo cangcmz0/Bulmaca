@@ -150,7 +150,6 @@ export class MusicPlayer {
     this.gain.gain.cancelScheduledValues(now);
     this.gain.gain.setValueAtTime(this.gain.gain.value, now);
     this.gain.gain.linearRampToValueAtTime(0, now + 0.8);
-    // bars already scheduled play out silently; restart picks up from the next bar
-    this.nextTime = now + 1.2;
+    // bars already scheduled play out silently; a restart picks up after them (never on top of them)
   }
 }

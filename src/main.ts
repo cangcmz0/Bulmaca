@@ -12,13 +12,16 @@ import { Key, LANG, t } from './i18n';
 import { ads } from './platform/ads';
 import { haptics, sfx, vibrate } from './platform/audio';
 import { CATALOG, CatalogItem, HINT_COST, ProductId, item } from './platform/catalog';
+import { COLLECTION, CollectionCat, boughtCoats, buyCat, findCat, isOwned, skinFor } from './platform/collection';
+import { rankOf } from './platform/rank';
+import { DAILY_STARS, STARS_PER_HINT, affordableHints, earnedStars, spendableStars, tradeStars } from './platform/stars';
 import { MONET, pacing } from './platform/monetization';
 import { store } from './platform/store';
 import { load, save, todayKey, yesterdayKey } from './platform/storage';
-import { COATS, drawCat, drawSleepy } from './render/cat';
+import { COATS, drawCat, drawSleepy, voiceOf } from './render/cat';
 import { HomeScene } from './render/home';
 import { BoardRenderer } from './render/renderer';
-import { applyTheme, themeFor } from './render/theme';
+import { applyTheme, currentTheme, nextTheme, pinTheme } from './render/theme';
 import { icons } from './ui/icons';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -28,26 +31,44 @@ sfx.enabled = data.sound;
 sfx.musicEnabled = data.music;
 haptics.enabled = data.vibration;
 
-/** Public legal pages (PRIVACY.md / TERMS.md in the public repo; the same URLs go in Play Console). */
-const LEGAL_BASE = 'https://github.com/cangcmz0/Bulmaca/blob/ccr-ec313aae-fc735w/';
-const PRIVACY_URL = `${LEGAL_BASE}PRIVACY.md`;
-const TERMS_URL = `${LEGAL_BASE}TERMS.md`;
+/**
+ * The privacy policy and terms ship inside the app (public/legal, copies of docs/*.html), so they
+ * open offline and never depend on a website staying up. Play Console needs the same policy at a
+ * public URL as well (see docs/PLAY-STORE.md).
+ */
+function openLegal(page: 'privacy-policy' | 'terms'): void {
+  closeModal();
+  $<HTMLIFrameElement>('legal-frame').src = `legal/${page}.html${LANG === 'en' ? '#english' : ''}`;
+  $('legal').classList.remove('hidden');
+}
+function closeLegal(): void {
+  $('legal').classList.add('hidden');
+  $<HTMLIFrameElement>('legal-frame').src = 'about:blank';
+}
 document.documentElement.lang = LANG;
 document.title = t('title');
 document.querySelectorAll<HTMLElement>('[data-t]').forEach((el) => (el.textContent = t(el.dataset.t as Key)));
 $('back-btn').innerHTML = icons.back;
+$('col-back').innerHTML = icons.back;
 document.querySelector('.hint-icon')!.innerHTML = icons.bulb;
 
 const renderer = new BoardRenderer($<HTMLCanvasElement>('board'));
-renderer.onCatLeave = (coat) => sfx.leave(coat);
+renderer.onCatLeave = (coat) => sfx.leave(voiceOf(coat));
 const scene = new HomeScene($<HTMLCanvasElement>('home-scene'), (kind, coat) => {
   sfx.unlock();
-  if (kind === 'meow') sfx.mew(coat);
-  else sfx.hint();
+  if (kind === 'meow') sfx.mew(voiceOf(coat));
+  else sfx.wake();
   vibrate(10);
 });
+
+/** Blender-rendered collection portraits (scripts/blender/cats.py). */
+const PORTRAITS = import.meta.glob('./assets/cats/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const portrait = (id: string): string => PORTRAITS[`./assets/cats/${id}.webp`] ?? '';
+const catName = (c: CollectionCat): string => c.name[LANG];
+const RANK_ICONS = ['🐾', '🐱', '🧭', '✨', '🏅', '🦸', '🥇', '👑'];
 let state: GameState | null = null;
 let isDaily = false;
+let dailyDate = new Date();
 let winPending = false;
 /** The level clock waits for the intro banner to finish. */
 let clockStartsAt = 0;
@@ -67,26 +88,28 @@ function levelName(n: number): string {
   return n > TOTAL_LEVELS ? `${t('master')} ${fmt(n - TOTAL_LEVELS)}` : `${t('level')} ${fmt(n)}`;
 }
 
-function showScreen(id: 'home' | 'game'): void {
+function showScreen(id: 'home' | 'game' | 'collection'): void {
   $('home').classList.toggle('hidden', id !== 'home');
   $('game').classList.toggle('hidden', id !== 'game');
+  $('collection').classList.toggle('hidden', id !== 'collection');
   if (id === 'game') requestAnimationFrame(() => renderer.resize());
   if (id === 'home') scene.start();
   else scene.stop();
 }
 
 function refreshHome(): void {
-  applyTheme(themeFor(data.level));
+  applyTheme(currentTheme());
   const n = data.level;
   const k = kindFor(n);
   const tag = k === 'hard' || k === 'boss' ? ` · ${t(k)}` : '';
   $('play-level').textContent = `${levelName(n)}${tag}`;
-  const totalStars = Object.values(data.stars).reduce((a, b) => a + b, 0);
-  $('stars-chip').textContent = `⭐ ${totalStars}`;
+  $('stars-chip').textContent = `⭐ ${fmt(spendableStars(data))}`;
+  $('stars-chip').setAttribute('aria-label', `${t('collection')}: ${spendableStars(data)} ${t('starsWord')}`);
+  scene.setCoats(homeCoats());
   // Progress card: the bar fills towards the next boss, a goal that is always close.
   $('pc-level').textContent = n <= TOTAL_LEVELS ? `${levelName(n)} / ${fmt(TOTAL_LEVELS)}` : levelName(n);
   const toBoss = Math.ceil(n / 10) * 10 - n;
-  $('pc-next').textContent = toBoss === 0 ? t('bossNext') : t('bossIn').replace('{n}', String(toBoss));
+  $('pc-next').textContent = toBoss === 0 ? t('bossNext') : (toBoss === 1 ? t('bossIn1') : t('bossIn').replace('{n}', String(toBoss)));
   $('pc-fill').style.width = `${(((n - 1) % 10) / 9) * 100}%`;
   const doneToday = data.dailyDone === todayKey();
   $('daily-label').textContent = doneToday ? t('dailyDone') : t('daily');
@@ -103,12 +126,19 @@ function refreshHome(): void {
 
 function startLevel(n: number): void {
   isDaily = n < 1;
-  const level = isDaily ? dailyLevel(new Date()) : generateLevel(n);
+  // the daily puzzle belongs to the day it was opened, even if it is solved after midnight
+  dailyDate = new Date();
+  const level = isDaily ? dailyLevel(dailyDate) : generateLevel(n);
   state = new GameState(level);
   winPending = false;
-  const theme = themeFor(level.number);
+  // a different room every time a level starts
+  const theme = nextTheme();
   applyTheme(theme);
   showScreen('game');
+  // cats bought in the collection turn up in levels, the same ones each time a level is played
+  const bought = boughtCoats(data);
+  const key = isDaily ? Number(todayKey(dailyDate).replace(/-/g, '')) : level.number;
+  renderer.skin = (id, coat) => skinFor(key, id, coat, bought);
   renderer.setState(state, theme);
   $('level-label').textContent = isDaily ? t('daily') : levelName(n);
   setTip(n === 1 ? 'tutorial1' : reminderFor(level));
@@ -176,7 +206,9 @@ function renderKind(): void {
     // restart the CSS animation
     void banner.offsetWidth;
     clockStartsAt += 1600;
-    window.setTimeout(() => banner.classList.add('hidden'), 1600);
+    const forState = state;
+    // only hide this level's banner (a quick restart shows a fresh one)
+    window.setTimeout(() => { if (state === forState) banner.classList.add('hidden'); }, 1600);
   } else {
     banner.className = 'banner hidden';
   }
@@ -209,21 +241,34 @@ function clockRunning(now: number): boolean {
     !$('game').classList.contains('hidden');
 }
 
-async function watchRewarded(): Promise<boolean> {
-  // Always tell the player an ad is coming, never spring it on them.
-  const notice = $('ad-notice');
-  notice.textContent = t('adStarting');
-  notice.classList.remove('hidden');
-  await new Promise((r) => window.setTimeout(r, 1100));
-  notice.classList.add('hidden');
+/**
+ * Plays a rewarded ad. `failOpen`: give the reward anyway when no ad can be shown (offline, no fill),
+ * used for one-off rescues inside a level; rewards that can be saved up (hints, gift, skips) need a
+ * real ad, otherwise they would be free without limit offline.
+ */
+async function watchRewarded(failOpen: boolean): Promise<boolean> {
+  // Always tell the player an ad is coming, never spring it on them. The cover blocks the board and
+  // buttons until the ad is over, so nothing can change underneath it.
+  const cover = $('ad-wait');
+  cover.classList.remove('hidden');
   adShowing = true;
+  const before = state;
+  let result: Awaited<ReturnType<typeof ads.showRewarded>> = 'unavailable';
   try {
-    const ok = await ads.showRewarded();
-    if (ok) pacing.rewardedWatched();
-    return ok;
+    await new Promise((r) => window.setTimeout(r, 1100));
+    result = await ads.showRewarded();
   } finally {
     adShowing = false;
+    cover.classList.add('hidden');
   }
+  if (state !== before) return false;
+  if (result === 'earned') pacing.rewardedWatched();
+  if (result === 'unavailable') {
+    if (failOpen) return true;
+    showNotice(t('noAdNow'), 2200);
+    return false;
+  }
+  return result === 'earned';
 }
 
 /**
@@ -266,7 +311,7 @@ function renderProgress(): void {
   if (!state) return;
   const done = state.total - state.cats.size;
   $('progress-fill').style.width = `${(done / state.total) * 100}%`;
-  $('progress-label').textContent = `${state.cats.size} ${t('catsLeft')}`;
+  $('progress-label').textContent = `${state.cats.size} ${t(state.cats.size === 1 ? 'catLeft' : 'catsLeft')}`;
 }
 
 function renderHints(): void {
@@ -326,14 +371,18 @@ function finishWin(): void {
   const boss = state.level.kind === 'boss';
   const perfect = state.mistakes === 0;
   const secs = Math.round((performance.now() - levelStartedAt) / 1000);
-  const statsLine = `⏱ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} · ${state.mistakes} ${t('mistakesWord')}`;
+  const statsLine = `⏱ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} · ${state.mistakes} ${t(state.mistakes === 1 ? 'mistakeWord' : 'mistakesWord')}`;
   renderer.celebrate(boss || perfect);
   sfx.win(perfect);
+  const rankBefore = rankOf(data).index;
+  let dailyBonus = 0;
   if (isDaily) {
-    const today = todayKey();
+    const today = todayKey(dailyDate);
     if (data.dailyDone !== today) {
-      data.streak = data.dailyDone === yesterdayKey() ? data.streak + 1 : 1;
+      data.streak = data.dailyDone === yesterdayKey(dailyDate) ? data.streak + 1 : 1;
       data.dailyDone = today;
+      dailyBonus = DAILY_STARS;
+      data.bonusStars += DAILY_STARS;
     }
   } else {
     data.stars[n] = Math.max(data.stars[n] ?? 0, stars);
@@ -345,28 +394,33 @@ function finishWin(): void {
   fails.delete(n);
   save(data);
   renderHints();
+  const rankNow = rankOf(data);
+  const rankUp = rankNow.index > rankBefore ? t('newRank').replace('{name}', rankNow.rank.name[LANG]) : '';
+  const withRank = (text: string) => [rankUp, text].filter(Boolean).join('\n');
   const wonState = state;
   window.setTimeout(() => {
     // The player may have left (back button, home) before the card appeared: don't show it then.
     if (state !== wonState || $('game').classList.contains('hidden')) return;
     const art = [1, 2, 3].map((i) => `<span class="star ${i > stars ? 'off' : ''}">${icons.star}</span>`).join('');
     if (n === TOTAL_LEVELS) {
-      openModal(art, t('finalTitle'), t('finalText'), [
+      openModal(art, t('finalTitle'), withRank(t('finalText')), [
         { label: t('toMaster'), primary: true, run: () => void nextLevel(n + 1) },
         { label: t('home'), run: goHome },
       ], statsLine);
     } else if (isDaily) {
-      openModal(art, t('winDaily'), data.streak > 0 ? `🔥 ${data.streak} ${t('streak')}` : '', [
+      const daily = [data.streak > 0 ? `🔥 ${data.streak} ${t('streak')}` : '', dailyBonus ? t('dailyStars').replace('{n}', String(dailyBonus)) : '']
+        .filter(Boolean).join(' · ');
+      openModal(art, t('winDaily'), withRank(daily), [
         { label: t('home'), primary: true, run: goHome },
       ], statsLine);
     } else if (boss) {
       // Rewarded "multiply your prize" right after a win is the best-performing ad slot in puzzles.
-      openModal(art, t('bossWin'), t('bossReward'), [
+      openModal(art, t('bossWin'), withRank(t('bossReward')), [
         {
           label: t('tripleReward'), primary: true,
           run: async () => {
             closeModal();
-            if (await watchRewarded()) {
+            if (await watchRewarded(false)) {
               data.hints += MONET.bossHintReward * (MONET.bossRewardMultiplier - 1);
               save(data);
               renderHints();
@@ -385,7 +439,7 @@ function finishWin(): void {
           label: t('bonusHint'),
           run: async () => {
             closeModal();
-            if (await watchRewarded()) {
+            if (await watchRewarded(false)) {
               data.hints += 1;
               save(data);
               renderHints();
@@ -396,7 +450,7 @@ function finishWin(): void {
         });
       }
       actions.push({ label: t('home'), run: goHome });
-      openModal(art, perfect ? t('perfect') : t('winTitle'), '', actions, statsLine);
+      openModal(art, perfect ? t('perfect') : t('winTitle'), withRank(''), actions, statsLine);
     }
   }, 650);
 }
@@ -414,11 +468,15 @@ async function nextLevel(n: number): Promise<void> {
     return;
   }
   if (pacing.shouldShowInterstitial(n, data.levelsSinceAd, data.noAds)) {
-    data.levelsSinceAd = 0;
-    save(data);
-    pacing.interstitialShown();
     adShowing = true;
-    try { await ads.showInterstitial(); } finally { adShowing = false; }
+    let shown = false;
+    try { shown = await ads.showInterstitial(); } catch { /* never strand the player on a failed ad */ } finally { adShowing = false; }
+    // the count only resets when an ad really played (none loaded = try again after the next level)
+    if (shown) {
+      data.levelsSinceAd = 0;
+      save(data);
+      pacing.interstitialShown();
+    }
   }
   startLevel(n);
 }
@@ -438,7 +496,7 @@ function showLose(firstTime = true): void {
       label: t('watchTime'), primary: true,
       run: async () => {
         closeModal();
-        if (await watchRewarded()) state!.addTime(MONET.rewardedSeconds);
+        if (state && (await watchRewarded(true))) state.addTime(MONET.rewardedSeconds);
         else showLose(false);
       },
     });
@@ -448,8 +506,8 @@ function showLose(firstTime = true): void {
       label: t('watchLife'), primary: true,
       run: async () => {
         closeModal();
-        if (await watchRewarded()) {
-          state!.addLife(MONET.rewardedLives);
+        if (state && (await watchRewarded(true))) {
+          state.addLife(MONET.rewardedLives);
           renderHearts(0);
         } else showLose(false);
       },
@@ -460,7 +518,7 @@ function showLose(firstTime = true): void {
   if (!isDaily && tough && (fails.get(n) ?? 0) >= MONET.skipAfterFails) {
     actions.push({
       label: t('skip'),
-      run: async () => { closeModal(); if (await watchRewarded()) skipLevel(n); else showLose(false); },
+      run: async () => { closeModal(); if (await watchRewarded(false)) skipLevel(n); else showLose(false); },
     });
     actions.push(...hintAction(HINT_COST.skip, 'whatSkip', () => skipLevel(n)));
   }
@@ -533,7 +591,7 @@ function showTrapped(firstTime: boolean): void {
     label: t('watchUndo'), primary: true,
     run: async () => {
       closeModal();
-      if (await watchRewarded()) undoToWinnable();
+      if (await watchRewarded(true)) undoToWinnable();
       else showTrapped(false);
     },
   }, ...hintAction(HINT_COST.undo, 'whatUndo', () => undoToWinnable())];
@@ -541,7 +599,7 @@ function showTrapped(firstTime: boolean): void {
   if (!isDaily && tough && (fails.get(n) ?? 0) >= MONET.skipAfterFails) {
     actions.push({
       label: t('skip'),
-      run: async () => { closeModal(); if (await watchRewarded()) skipLevel(n); else showTrapped(false); },
+      run: async () => { closeModal(); if (await watchRewarded(false)) skipLevel(n); else showTrapped(false); },
     });
     actions.push(...hintAction(HINT_COST.skip, 'whatSkip', () => skipLevel(n)));
   }
@@ -551,13 +609,16 @@ function showTrapped(firstTime: boolean): void {
 
 $('hint-btn').addEventListener('click', () => {
   sfx.unlock();
-  if (!state || state.won) return;
+  // no hints on a finished board (won, or the lose card is about to show)
+  if (!state || state.won || state.lost) return;
   const h = state.hint();
   if (h.kind === 'doomed') {
     // Spin cats are turned so that no order can win from here: say so instead of burning a hint.
     showTrapped(false);
     return;
   }
+  // a second tap while the same cat is still highlighted doesn't spend another hint
+  if (renderer.isHinting(h.cat.id)) return;
   if (data.hints > 0) {
     data.hints--;
     save(data);
@@ -571,7 +632,7 @@ $('hint-btn').addEventListener('click', () => {
       label: t('watchHint'), primary: true,
       run: async () => {
         closeModal();
-        if (await watchRewarded()) {
+        if (await watchRewarded(false)) {
           data.hints += MONET.rewardedHints;
           save(data);
           renderHints();
@@ -580,6 +641,16 @@ $('hint-btn').addEventListener('click', () => {
         }
       },
     },
+    ...(affordableHints(data) >= 1 ? [{
+      label: t('starHint').replace('{n}', String(STARS_PER_HINT)),
+      run: () => {
+        closeModal();
+        if (!tradeStars(data, 1)) return;
+        save(data);
+        renderHints();
+        if (state && !state.won) $('hint-btn').click();
+      },
+    }] : []),
     { label: t('getHints'), run: openShop },
     { label: t('cancel'), run: closeModal },
   ]);
@@ -593,7 +664,7 @@ $('wake-btn').addEventListener('click', () => {
       label: t('watchWake'), primary: true,
       run: async () => {
         closeModal();
-        if (state && (await watchRewarded())) {
+        if (state && (await watchRewarded(true))) {
           state.wakeAll().forEach((c: Cat) => renderer.wake(c));
           renderWake();
           sfx.wake();
@@ -614,22 +685,29 @@ $('gift-btn').addEventListener('click', () => {
   sfx.click();
   if (data.giftDay === todayKey()) return;
   const claim = (hints: number) => {
-    data.giftDay = todayKey();
     data.hints += hints;
     save(data);
     renderHints();
     sfx.win();
     refreshHome();
   };
+  // the gift is marked as taken before any ad plays, so it can't be claimed twice meanwhile
+  const take = () => {
+    if (data.giftDay === todayKey()) return false;
+    data.giftDay = todayKey();
+    save(data);
+    return true;
+  };
   openModal('<span class="big-emoji">🎁</span>', t('giftTitle'), t('giftText'), [
     {
       label: t('giftTriple'), primary: true,
       run: async () => {
         closeModal();
-        claim(MONET.dailyGiftHints * ((await watchRewarded()) ? MONET.dailyGiftMultiplier : 1));
+        if (!take()) return;
+        claim(MONET.dailyGiftHints * ((await watchRewarded(false)) ? MONET.dailyGiftMultiplier : 1));
       },
     },
-    { label: t('giftTake'), run: () => { closeModal(); claim(MONET.dailyGiftHints); } },
+    { label: t('giftTake'), run: () => { closeModal(); if (take()) claim(MONET.dailyGiftHints); } },
   ]);
 });
 
@@ -639,7 +717,7 @@ $('gift-btn').addEventListener('click', () => {
 function hintAction(cost: number, what: Key, apply: () => void): Action[] {
   if (data.hints < cost) return [];
   return [{
-    label: t('spendHint').replace('{n}', String(cost)).replace('{what}', t(what)),
+    label: (cost === 1 ? t('spendHint1') : t('spendHint').replace('{n}', String(cost))).replace('{what}', t(what)),
     run: () => {
       closeModal();
       data.hints -= cost;
@@ -655,6 +733,14 @@ function skipLevel(n: number): void {
   data.level = Math.max(data.level, n + 1);
   fails.delete(n);
   save(data);
+  if (n === TOTAL_LEVELS) {
+    // the last official level still ends with its own card, skipped or not
+    openModal('<span class="big-emoji">🏆</span>', t('finalTitle'), t('finalText'), [
+      { label: t('toMaster'), primary: true, run: () => void nextLevel(n + 1) },
+      { label: t('home'), run: goHome },
+    ]);
+    return;
+  }
   startLevel(n + 1);
 }
 
@@ -712,8 +798,26 @@ async function buy(id: ProductId): Promise<void> {
   adShowing = true;
   let res: Awaited<ReturnType<typeof store.buy>>;
   try { res = await store.buy(id); } finally { adShowing = false; }
-  if (res === 'ok') grant(item(id), true);
-  else if (res === 'error') showNotice(t('buyFailed'), 2600);
+  if (res.status === 'ok') {
+    grantPurchase(id, res.token, true);
+    await store.finish(id, res.token);
+  } else if (res.status === 'pending') showNotice(t('buyPending'), 3600);
+  else if (res.status === 'owned') void restorePurchases(true);
+  else if (res.status === 'error') showNotice(t('buyFailed'), 2600);
+}
+
+/**
+ * Grants a paid purchase exactly once: hint packs once per purchase token (they can be bought again),
+ * one-time products once ever. The save happens before the purchase is finished with Google Play.
+ */
+function grantPurchase(id: ProductId, token: string, announce: boolean): boolean {
+  const it = item(id);
+  if (it.consumable) {
+    if (data.grantedTokens.includes(token)) return false;
+    data.grantedTokens = [...data.grantedTokens, token].slice(-50);
+  } else if (data.purchased.includes(it.id)) return false;
+  grant(it, announce);
+  return true;
 }
 
 /** Gives what a product contains. Owned products are granted once, even if restored again. */
@@ -733,15 +837,131 @@ function grant(it: CatalogItem, announce: boolean): void {
     it.removesAds ? t('hintsAdded').replace('{n}', String(it.hints)) : '');
 }
 
-async function restorePurchases(manual: boolean): Promise<void> {
+/**
+ * Hands out anything Google Play holds that the game hasn't finished: Remove Ads after a reinstall,
+ * a pending payment that went through later, or a purchase interrupted by the app closing. Runs at
+ * launch, when the game comes back to the front, and from the shop's Restore button.
+ */
+let reconciling: Promise<void> | null = null;
+function restorePurchases(manual: boolean): Promise<void> {
   if (manual) closeModal();
-  for (const id of await store.owned()) grant(item(id), false);
-  if (manual) showNotice(t('restored'), 1800, true);
+  reconciling ??= (async () => {
+    for (const p of await store.purchases()) {
+      const fresh = grantPurchase(p.id, p.token, false);
+      if (fresh && item(p.id).consumable) showNotice(t('hintsAdded').replace('{n}', String(item(p.id).hints)), 2600, true);
+      await store.finish(p.id, p.token, p.acknowledged);
+    }
+  })().finally(() => { reconciling = null; });
+  return reconciling.then(() => { if (manual) showNotice(t('restored'), 1800, true); });
 }
 
 $('shop-btn').addEventListener('click', () => { sfx.unlock(); void openShop(); });
 
+// ---------------------------------------------------------------- collection, ranks & star trades
+
+/** Front cat = the chosen home cat; the two beside it are other cats the player owns. */
+function homeCoats(): [number, number, number] {
+  const owned = COLLECTION.filter((c) => isOwned(data, c));
+  const front = owned.find((c) => c.id === data.homeCat) ?? owned[0];
+  const rest = owned.filter((c) => c !== front).map((c) => c.coat);
+  const pick = () => rest.splice(Math.floor(Math.random() * rest.length), 1)[0];
+  return [front.coat, pick() ?? 1, pick() ?? 5];
+}
+
+function openCollection(): void {
+  renderCollection();
+  showScreen('collection');
+  $('collection').querySelector('.col-scroll')!.scrollTop = 0;
+}
+
+function renderCollection(): void {
+  const balance = spendableStars(data);
+  $('col-stars').textContent = `⭐ ${fmt(balance)}`;
+  const r = rankOf(data);
+  $('rank-medal').textContent = RANK_ICONS[r.index] ?? '🎖';
+  $('rank-name').textContent = r.rank.name[LANG];
+  $('rank-fill').style.width = `${Math.round(r.progress * 100)}%`;
+  $('rank-next').textContent = r.next ? t('rankNext').replace('{name}', r.next.name[LANG]).replace('{n}', fmt(r.next.stars)) : t('rankMax');
+  const ownedCount = COLLECTION.filter((c) => isOwned(data, c)).length;
+  const stat = (v: string, k: Key) => `<div><b>${v}</b><span>${t(k)}</span></div>`;
+  $('col-stats').innerHTML = stat(fmt(data.level - 1), 'statLevels') + stat(fmt(earnedStars(data)), 'statStars') +
+    stat(`${ownedCount}/${COLLECTION.length}`, 'statCats') + stat(`🔥 ${data.streak}`, 'statStreak');
+  const trade = (id: string, n: number, key: Key) => {
+    const b = $<HTMLButtonElement>(id);
+    b.textContent = t(key).replace('{n}', String(n * STARS_PER_HINT));
+    b.disabled = affordableHints(data) < n;
+    b.onclick = () => {
+      sfx.click();
+      if (!tradeStars(data, n)) return;
+      save(data);
+      renderHints();
+      sfx.hint();
+      vibrate(15);
+      showNotice(t('hintsAdded').replace('{n}', String(n)), 1400, true);
+      renderCollection();
+    };
+  };
+  trade('trade-1', 1, 'tradeOne');
+  trade('trade-5', 5, 'tradeFive');
+  $('col-count').textContent = `${ownedCount}/${COLLECTION.length}`;
+  const grid = $('cat-grid');
+  grid.innerHTML = '';
+  for (const c of COLLECTION) {
+    const owned = isOwned(data, c);
+    const home = owned && c.id === (findCat(data.homeCat) ? data.homeCat : 'tarcin');
+    const b = document.createElement('button');
+    b.className = `cat-card${owned ? '' : balance >= c.price ? ' locked afford' : ' locked'}${home ? ' home' : ''}`;
+    const tag = home ? '🏠' : owned ? `✓ ${t('yours')}` : `⭐ ${fmt(c.price)}`;
+    b.innerHTML = `<img src="${portrait(c.id)}" alt="" loading="lazy"><span class="cat-name">${owned ? catName(c) : '???'}</span><span class="cat-tag">${tag}</span>`;
+    b.setAttribute('aria-label', owned ? catName(c) : `${t('adopt').replace('{n}', String(c.price))}`);
+    b.onclick = () => tapCollectionCat(c);
+    grid.appendChild(b);
+  }
+}
+
+function tapCollectionCat(c: CollectionCat): void {
+  sfx.unlock();
+  if (isOwned(data, c)) {
+    data.homeCat = c.id;
+    save(data);
+    sfx.mew(voiceOf(c.coat));
+    vibrate(10);
+    showNotice(`${catName(c)} · ${t('onHome')}`, 1400, true);
+    renderCollection();
+    return;
+  }
+  const balance = spendableStars(data);
+  const art = `<img class="adopt-art locked" src="${portrait(c.id)}" alt="">`;
+  if (balance < c.price) {
+    sfx.click();
+    showNotice(t('needStars').replace('{n}', fmt(c.price - balance)), 1800);
+    return;
+  }
+  sfx.click();
+  openModal(art, t('adoptTitle'), t('adoptText'), [
+    {
+      label: t('adopt').replace('{n}', fmt(c.price)), primary: true,
+      run: () => {
+        if (buyCat(data, c.id) !== 'ok') { closeModal(); renderCollection(); return; }
+        data.homeCat = c.id;
+        save(data);
+        sfx.mew(voiceOf(c.coat));
+        vibrate(40);
+        openModal(`<img class="adopt-art" src="${portrait(c.id)}" alt="">`, t('adopted').replace('{name}', catName(c)), t('adoptText'),
+          [{ label: t('close'), primary: true, run: () => { closeModal(); renderCollection(); } }]);
+        renderCollection();
+      },
+    },
+    { label: t('cancel'), run: closeModal },
+  ]);
+}
+
+$('stars-chip').addEventListener('click', () => { sfx.unlock(); sfx.click(); openCollection(); });
+$('col-back').addEventListener('click', () => { sfx.click(); goHome(); });
+
 function goHome(): void {
+  // a win made just before leaving (cats still running off) still counts
+  if (winPending && state?.won) finishWin();
   closeModal();
   state = null;
   refreshHome();
@@ -772,20 +992,22 @@ function openSettings(): void {
     actions.push({ label: t('privacyOptions'), run: async () => { closeModal(); await ads.showPrivacyOptions(); } });
   }
   if (!data.noAds) actions.push({ label: t('removeAdsSetting'), run: openShop });
-  actions.push({ label: t('privacyPolicy'), run: () => { window.open(PRIVACY_URL, '_blank'); } });
-  actions.push({ label: t('termsOfUse'), run: () => { window.open(TERMS_URL, '_blank'); } });
+  actions.push({ label: t('privacyPolicy'), run: () => openLegal('privacy-policy') });
+  actions.push({ label: t('termsOfUse'), run: () => openLegal('terms') });
   actions.push({ label: t('close'), primary: true, run: closeModal });
   openModal(icons.gear.replace('<svg', '<svg class="settings-art"'), t('settings'), '', actions, `${t('title')} · ${t('version')} ${__APP_VERSION__}`);
 }
 
 $('settings-btn').addEventListener('click', () => { sfx.unlock(); sfx.click(); openSettings(); });
+$('legal-close').addEventListener('click', () => { sfx.click(); closeLegal(); openSettings(); });
 
 // ---------------------------------------------------------------- Android integration
 
 if (Capacitor.isNativePlatform()) {
   let lastBack = 0;
   void App.addListener('backButton', () => {
-    if (!$('ad').classList.contains('hidden')) return; // never skip an ad with back
+    if (adShowing || !$('ad').classList.contains('hidden')) return; // never skip an ad (or a payment) with back
+    if (!$('legal').classList.contains('hidden')) { closeLegal(); openSettings(); return; }
     if (!$('modal').classList.contains('hidden')) {
       // Back closes a card only when it has a harmless way out (settings, offers, intros).
       const title = $('modal-title').textContent ?? '';
@@ -796,7 +1018,7 @@ if (Capacitor.isNativePlatform()) {
       if (state) { closeModal(); startLevel(state.level.number); }
       return;
     }
-    if (!$('game').classList.contains('hidden')) { goHome(); return; }
+    if (!$('game').classList.contains('hidden') || !$('collection').classList.contains('hidden')) { goHome(); return; }
     const now = Date.now();
     if (now - lastBack < 2000) { void App.exitApp(); return; }
     lastBack = now;
@@ -806,7 +1028,10 @@ if (Capacitor.isNativePlatform()) {
     window.setTimeout(() => notice.classList.add('hidden'), 1800);
   });
   void App.addListener('pause', () => sfx.suspend());
-  void App.addListener('resume', () => sfx.resume());
+  void App.addListener('resume', () => {
+    sfx.resume();
+    if (store.available()) void restorePurchases(false);
+  });
 }
 
 // ---------------------------------------------------------------- modal
@@ -846,7 +1071,8 @@ let lastFrame = performance.now();
 function loop(now: number): void {
   const dt = Math.min(0.1, (now - lastFrame) / 1000);
   lastFrame = now;
-  renderer.frame(now);
+  // the board is only drawn while the game screen is showing (saves battery on the home screen)
+  if (!$('game').classList.contains('hidden')) renderer.frame(now);
   if (winPending && renderer.catsVisible === 0) finishWin();
   if (state && clockRunning(now)) {
     if (state.tick(dt)) showLose();
@@ -865,8 +1091,10 @@ requestAnimationFrame(() => {
 });
 requestAnimationFrame(loop);
 
-// Dev helpers: ?level=N jumps straight into a level, &time=S shortens its clock for testing.
+// Dev helpers: ?level=N jumps straight into a level, &time=S shortens its clock for testing,
+// ?theme=N pins one room (store screenshots).
 const params = new URLSearchParams(location.search);
+if (params.has('theme')) { pinTheme(Number(params.get('theme'))); refreshHome(); }
 const jump = Number(params.get('level'));
 if (jump > 0) {
   startLevel(jump);

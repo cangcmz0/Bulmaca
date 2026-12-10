@@ -86,9 +86,9 @@ describe('generateLevel', () => {
   });
 
   it('daily level is stable per day and winnable', () => {
-    const a = dailyLevel(new Date('2026-11-23T05:00:00Z'));
-    const b = dailyLevel(new Date('2026-11-23T22:00:00Z'));
-    const c = dailyLevel(new Date('2026-11-24T05:00:00Z'));
+    const a = dailyLevel(new Date(2026, 10, 23, 0, 30));
+    const b = dailyLevel(new Date(2026, 10, 23, 23, 30));
+    const c = dailyLevel(new Date(2026, 10, 24, 0, 30));
     expect(a).toEqual(b);
     expect(a.cats).not.toEqual(c.cats);
     expect(winnable(a)).toBe(true);

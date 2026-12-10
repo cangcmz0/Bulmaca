@@ -22,16 +22,18 @@ Sounds easy? Wait until the spinners show up.
 😴 SLEEPY CATS hide which way they face until you tap them awake.
 😰 SCAREDY CATS run backwards, away from where they look. Your brain will want to argue.
 
-★ 100,000 hand-tuned levels that get harder all the way, and Master Mode after that
+★ 100,000 levels that get harder all the way, and Master Mode after that
 ★ Every level is guaranteed solvable
 ★ Hard and Boss levels against the clock
 ★ Daily Puzzle with streaks
 ★ Smart hints that always find a winning move
 ★ Cornered? Undo your wrong move and try again
 ★ Combos, flawless finishes and a lot of very cute cats
+★ Collect 20 cats with your stars: a Van cat, a pirate, a wizard, a king…
+★ Earn ranks, trade stars for hints, and play in a new room every level
 ★ Plays offline, one hand, in short or long sessions
 
-Free to play. Contains optional ads and in-app purchases (no ads, hint packs).
+Free to play. Contains ads (rewarded ads are always optional) and optional in-app purchases (Remove Ads, hint packs).
 ```
 
 ---
@@ -61,9 +63,11 @@ Kolay mı sandın? Fırıldaklar gelene kadar bekle.
 ★ Her zaman kazandıran hamleyi bulan akıllı ipucu
 ★ Kıstırıldın mı? Yanlış hamleni geri al, yeniden dene
 ★ Kombolar, kusursuz bitirişler ve bir sürü sevimli kedi
+★ Yıldızlarınla 20 kedi topla: Van kedisi, korsan, büyücü, kral…
+★ Rütbe kazan, yıldızları ipucuna çevir, her bölümde yeni bir odada oyna
 ★ İnternetsiz, tek elle, kısa ya da uzun oyna
 
-Ücretsizdir. İsteğe bağlı reklamlar ve uygulama içi satın alımlar (reklamsız sürüm, ipucu paketleri) içerir.
+Ücretsizdir. Reklam içerir (ödüllü reklamlar her zaman isteğe bağlıdır) ve isteğe bağlı uygulama içi satın alımlar (reklamsız sürüm, ipucu paketleri) sunar.
 ```
 
 ---
@@ -74,11 +78,11 @@ Kolay mı sandın? Fırıldaklar gelene kadar bekle.
 |---|---|---|
 | Uygulama simgesi | `icon-512.png` | 512×512 |
 | Öne çıkan grafik | `feature-graphic-en.png` / `feature-graphic-tr.png` | 1024×500 |
-| Telefon ekran görüntüleri | `screenshots/en-*.png` / `screenshots/tr-*.png` | 1080×1920 (5 adet) |
+| Telefon ekran görüntüleri | `screenshots/en-*.png` / `screenshots/tr-*.png` | 1080×1920 (6 adet) |
 
 ## Diğer alanlar
 
 - **Kategori:** Oyun → Bulmaca
 - **Etiketler:** Bulmaca, Mantık, Gündelik (Casual)
-- **İletişim e-postası:** Play bunu herkese açık gösterir. Gizlilik politikasındaki `[E-POSTA ADRESİNİZ]` yerine de aynısını yaz.
-- **Gizlilik politikası URL'si:** `https://github.com/cangcmz0/Bulmaca/blob/ccr-ec313aae-fc735w/PRIVACY.md` (yayına alma adımı `docs/PLAY-STORE.md` içinde)
+- **İletişim e-postası:** Play bunu herkese açık gösterir (gizlilik politikasındaki adresle aynı olmalı).
+- **Gizlilik politikası URL'si:** herkese açık bir adres gerekir (depo özel olduğu için GitHub bağlantısı başkalarına açılmaz). En kolayı: `release/Patikac-Gizlilik-Politikasi-Google-Sites.txt` metniyle bir Google Sites sayfası; adımlar `docs/PLAY-STORE.md` içinde. Oyunun içinde politika artık uygulamaya gömülü açılır.

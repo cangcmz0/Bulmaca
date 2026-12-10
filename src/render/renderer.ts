@@ -75,21 +75,32 @@ export class BoardRenderer {
     new ResizeObserver(() => this.resize()).observe(canvas);
   }
 
+  /** Maps a cat to the coat it is drawn with (collection cats replace some base coats). */
+  skin: ((id: number, coat: number) => number) | null = null;
+
   setState(state: GameState, theme: Theme): void {
     this.state = state;
     this.theme = theme;
     this.particles = [];
     this.hintId = -1;
+    this.wrongId = -1;
+    this.wrongUntil = 0;
     this.vcats.clear();
     const now = performance.now();
     for (const c of state.cats.values()) {
       this.vcats.set(c.id, {
-        id: c.id, cell: { x: c.x, y: c.y }, dir: c.dir, run: c.dir, kind: c.kind ?? 'normal', wakeAt: 0, turn: state.exits, coat: c.coat,
+        id: c.id, cell: { x: c.x, y: c.y }, dir: c.dir, run: c.dir, kind: c.kind ?? 'normal', wakeAt: 0, turn: state.exits,
+        coat: this.skin ? this.skin(c.id, c.coat) : c.coat,
         phase: Math.random() * Math.PI * 2, blinkAt: now + 1000 + Math.random() * 4000,
         mode: 'idle', t0: 0, reach: 0, shakeUntil: 0, hurtUntil: 0, dizzyUntil: 0, lastDust: 0, offset: 0,
       });
     }
     this.resize();
+  }
+
+  /** True while this cat's hint highlight is still showing. */
+  isHinting(id: number): boolean {
+    return this.hintId === id && performance.now() < this.hintUntil;
   }
 
   /** Called once per escaping cat, the moment it crosses the edge of the board. */
@@ -255,7 +266,7 @@ export class BoardRenderer {
     const now = performance.now();
     this.vcats.set(cat.id, {
       id: cat.id, cell: { x: cat.x, y: cat.y }, dir: cat.dir, run: cat.dir, kind: cat.kind ?? 'normal',
-      wakeAt: now, turn: this.state?.exits ?? 0, coat: cat.coat,
+      wakeAt: now, turn: this.state?.exits ?? 0, coat: this.skin ? this.skin(cat.id, cat.coat) : cat.coat,
       phase: Math.random() * Math.PI * 2, blinkAt: now + 2000,
       mode: 'idle', t0: 0, reach: 0, shakeUntil: 0, hurtUntil: 0, dizzyUntil: 0, lastDust: 0, offset: 0,
     });

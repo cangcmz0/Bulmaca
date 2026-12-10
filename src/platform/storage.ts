@@ -22,6 +22,16 @@ export interface SaveData {
   purchased: string[];
   /** When the starter pack offer was last shown (ms). */
   starterShownAt: number;
+  /** Stars already traded for hints or cats (the balance is earned minus spent). */
+  starsSpent: number;
+  /** Collection cats bought with stars (catalogue ids). */
+  owned: string[];
+  /** Stars earned outside levels (daily puzzles). */
+  bonusStars: number;
+  /** The collection cat sitting in front on the home screen. */
+  homeCat: string;
+  /** Purchase tokens of hint packs already granted (a pack is never granted twice). */
+  grantedTokens: string[];
 }
 
 const KEY = 'kedi-kacisi-save-v1';
@@ -43,15 +53,58 @@ const DEFAULTS: SaveData = {
   reminders: {},
   purchased: [],
   starterShownAt: 0,
+  starsSpent: 0,
+  owned: [],
+  bonusStars: 0,
+  homeCat: 'tarcin',
+  grantedTokens: [],
 };
+
+/** A fresh copy, so the shared defaults' objects and arrays are never mutated through a save. */
+const defaults = (): SaveData => JSON.parse(JSON.stringify(DEFAULTS)) as SaveData;
+
+const numbers = (v: object, max: number): Record<string, number> => {
+  const out: Record<string, number> = {};
+  for (const [k, n] of Object.entries(v)) if (typeof n === 'number' && Number.isFinite(n)) out[k] = Math.max(0, Math.min(max, n));
+  return out;
+};
+
+/**
+ * Rebuilds a save from whatever was stored, field by field: anything missing or of the wrong type
+ * falls back to its default, so a damaged save can't stop the game from starting.
+ */
+export function sanitize(raw: unknown): SaveData {
+  const d = defaults();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return d;
+  const r = raw as Record<string, unknown>;
+  const out = d as unknown as Record<string, unknown>;
+  for (const key of Object.keys(d)) {
+    const v = r[key];
+    const def = out[key];
+    if (v === undefined) continue;
+    if (def === null) {
+      if (v === null || typeof v === 'string') out[key] = v;
+    } else if (Array.isArray(def)) {
+      if (Array.isArray(v)) out[key] = v.filter((x) => typeof x === 'string');
+    } else if (typeof def === 'object') {
+      if (v && typeof v === 'object' && !Array.isArray(v)) out[key] = numbers(v, key === 'stars' ? 3 : 1e9);
+    } else if (typeof v === typeof def && (typeof v !== 'number' || Number.isFinite(v))) {
+      out[key] = v;
+    }
+  }
+  d.level = Math.max(1, Math.floor(d.level));
+  d.hints = Math.max(0, Math.floor(d.hints));
+  d.starsSpent = Math.max(0, d.starsSpent);
+  d.bonusStars = Math.max(0, d.bonusStars);
+  return d;
+}
 
 export function load(): SaveData {
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) return { ...DEFAULTS };
-    return { ...DEFAULTS, ...(JSON.parse(raw) as Partial<SaveData>) };
+    return raw ? sanitize(JSON.parse(raw)) : defaults();
   } catch {
-    return { ...DEFAULTS };
+    return defaults();
   }
 }
 
@@ -63,10 +116,13 @@ export function save(data: SaveData): void {
   }
 }
 
+/** The player's local calendar day (the gift and daily puzzle reset at local midnight, not UTC). */
 export function todayKey(d = new Date()): string {
-  return d.toISOString().slice(0, 10);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
 export function yesterdayKey(d = new Date()): string {
-  return todayKey(new Date(d.getTime() - 86400000));
+  // step back one calendar day (not 24 h, which can land on the same day across a DST change)
+  return todayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1, 12));
 }
