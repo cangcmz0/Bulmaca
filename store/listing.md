@@ -29,7 +29,7 @@ Sounds easy? Wait until the spinners show up.
 ★ Smart hints that always find a winning move
 ★ Cornered? Undo your wrong move and try again
 ★ Combos, flawless finishes and a lot of very cute cats
-★ Collect 20 cats with your stars: a Van cat, a pirate, a wizard, a king…
+★ Collect 36 cats with your stars: a Van cat, a pirate, a DJ, a wizard, a king, a diamond cat…
 ★ Earn ranks, trade stars for hints, and play in a new room every level
 ★ Plays offline, one hand, in short or long sessions
 
@@ -63,7 +63,7 @@ Kolay mı sandın? Fırıldaklar gelene kadar bekle.
 ★ Her zaman kazandıran hamleyi bulan akıllı ipucu
 ★ Kıstırıldın mı? Yanlış hamleni geri al, yeniden dene
 ★ Kombolar, kusursuz bitirişler ve bir sürü sevimli kedi
-★ Yıldızlarınla 20 kedi topla: Van kedisi, korsan, büyücü, kral…
+★ Yıldızlarınla 36 kedi topla: Van kedisi, korsan, DJ, büyücü, kral, elmas kedi…
 ★ Rütbe kazan, yıldızları ipucuna çevir, her bölümde yeni bir odada oyna
 ★ İnternetsiz, tek elle, kısa ya da uzun oyna
 

@@ -1,4 +1,4 @@
-export type Accessory = 'crown' | 'bow' | 'glasses' | 'scarf' | 'pirate' | 'wizard' | 'chef';
+export type Accessory = 'crown' | 'bow' | 'glasses' | 'scarf' | 'pirate' | 'wizard' | 'chef' | 'flower' | 'beret' | 'headphones' | 'santa';
 
 export interface Coat {
   body: string;
@@ -13,6 +13,8 @@ export interface Coat {
   /** Paw colour while running when it differs from the shade (white socks). */
   paws?: string;
   acc?: Accessory;
+  /** Accessory colour when it differs from the accessory's own (a blue scarf, a silver crown). */
+  accColor?: string;
   /** Golden coat: sparkles around the cat. */
   shine?: boolean;
   /** Which base coat's meows this cat uses (see COAT_MEWS in platform/audio.ts). */
@@ -47,6 +49,22 @@ export const COATS: Coat[] = [
   { body: '#fdfbf7', shade: '#e9e4dc', eye: '#7cbf5a', pattern: 'patches', patternColor: '#e8a05a', acc: 'chef', voice: 5 }, // 17 chef
   { body: '#fdfbf7', shade: '#ebe5dc', eye: '#3a8fe0', eye2: '#e3a52b', pattern: 'none', patternColor: '#fdfbf7', acc: 'crown', voice: 4 }, // 18 king
   { body: '#f4c24f', shade: '#dba134', eye: '#5fc27a', pattern: 'stripes', patternColor: '#e6ad3a', shine: true, voice: 0 }, // 19 golden
+  { body: '#d9a066', shade: '#c0874d', eye: '#5fc27a', pattern: 'stripes', patternColor: '#b4733a', voice: 0 }, // 20 caramel
+  { body: '#f39a4a', shade: '#d97f31', eye: '#5fc27a', pattern: 'tuxedo', patternColor: '#fdfbf7', paws: '#fdfbf7', voice: 0 }, // 21 tangerine tux
+  { body: '#b9c1cc', shade: '#9aa4b2', eye: '#e3a52b', pattern: 'stripes', patternColor: '#8a95a6', acc: 'flower', accColor: '#ff8fb8', voice: 1 }, // 22 blossom
+  { body: '#c9a27a', shade: '#ae8762', eye: '#3a8fe0', eye2: '#5fc27a', pattern: 'none', patternColor: '#c9a27a', voice: 2 }, // 23 peanut
+  { body: '#eef1f5', shade: '#d7dde6', eye: '#3a8fe0', pattern: 'mask', patternColor: '#7d8aa3', tail: '#7d8aa3', voice: 2 }, // 24 blue point
+  { body: '#fdfbf7', shade: '#e9e4dc', eye: '#5fc27a', pattern: 'none', patternColor: '#fdfbf7', acc: 'scarf', accColor: '#4a8fe0', voice: 4 }, // 25 snowball
+  { body: '#fdfbf7', shade: '#e9e4dc', eye: '#5fc27a', pattern: 'patches', patternColor: '#3d3940', acc: 'beret', accColor: '#d93a5a', voice: 5 }, // 26 artist
+  { body: '#7d8794', shade: '#66707c', eye: '#f2d14b', pattern: 'tuxedo', patternColor: '#fdfbf7', paws: '#fdfbf7', acc: 'headphones', accColor: '#2fb4a8', voice: 1 }, // 27 dj
+  { body: '#fdfbf7', shade: '#ebe5dc', eye: '#3a8fe0', eye2: '#5fc27a', pattern: 'none', patternColor: '#fdfbf7', acc: 'bow', accColor: '#7cc4ff', voice: 4 }, // 28 angora
+  { body: '#fbe9ef', shade: '#f0d3dd', eye: '#5fc27a', pattern: 'stripes', patternColor: '#f2b6c6', voice: 5 }, // 29 lokum
+  { body: '#f6a85b', shade: '#e08a3c', eye: '#5fc27a', pattern: 'stripes', patternColor: '#e07f2e', acc: 'santa', voice: 0 }, // 30 jolly
+  { body: '#5a5560', shade: '#45414b', eye: '#7cbf5a', pattern: 'stripes', patternColor: '#3f3b45', voice: 3 }, // 31 shadow
+  { body: '#c9ced6', shade: '#aab1bc', eye: '#3a8fe0', pattern: 'stripes', patternColor: '#8e97a5', shine: true, voice: 1 }, // 32 silver
+  { body: '#fdf3ec', shade: '#efdccd', eye: '#3a8fe0', pattern: 'mask', patternColor: '#c9a083', tail: '#c9a083', acc: 'crown', accColor: '#dfe6f0', voice: 2 }, // 33 princess
+  { body: '#d9cdf2', shade: '#c2b2e8', eye: '#f2d14b', pattern: 'stripes', patternColor: '#a993de', acc: 'flower', accColor: '#fff3a8', voice: 4 }, // 34 lavender
+  { body: '#f4f8ff', shade: '#dfe7f5', eye: '#3a8fe0', eye2: '#c77dff', pattern: 'none', patternColor: '#f4f8ff', shine: true, acc: 'crown', accColor: '#bfe6ff', voice: 4 }, // 35 diamond
 ];
 
 /** The base coat whose voice a cat uses. */
@@ -317,7 +335,7 @@ export function drawCat(ctx: CanvasRenderingContext2D, coat: Coat, p: CatPose): 
     ctx.fill();
   }
 
-  if (coat.acc) drawAccessory(ctx, coat.acc, s, hy, ey, lw, p.dizzy || p.blink);
+  if (coat.acc) drawAccessory(ctx, coat.acc, s, hy, ey, lw, p.dizzy || p.blink, coat.accColor);
   if (coat.shine) drawSparkles(ctx, s, hy);
 
   if (p.sweat) {
@@ -461,7 +479,7 @@ export function drawSpinRing(ctx: CanvasRenderingContext2D, x: number, y: number
 }
 
 /** Hats, bows and the rest for collection cats, in the cat's local space (facing up). */
-function drawAccessory(ctx: CanvasRenderingContext2D, acc: Accessory, s: number, hy: number, ey: number, lw: number, eyesShut: boolean): void {
+function drawAccessory(ctx: CanvasRenderingContext2D, acc: Accessory, s: number, hy: number, ey: number, lw: number, eyesShut: boolean, tint?: string): void {
   ctx.save();
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = lw * 0.8;
@@ -483,15 +501,15 @@ function drawAccessory(ctx: CanvasRenderingContext2D, acc: Accessory, s: number,
   };
   switch (acc) {
     case 'crown':
-      path([[-0.13, -0.13], [-0.15, -0.3], [-0.075, -0.2], [0, -0.33], [0.075, -0.2], [0.15, -0.3], [0.13, -0.13]], '#ffd34d');
+      path([[-0.13, -0.13], [-0.15, -0.3], [-0.075, -0.2], [0, -0.33], [0.075, -0.2], [0.15, -0.3], [0.13, -0.13]], tint ?? '#ffd34d');
       dot(0, -0.17, 0.025, '#ff5d73');
       dot(-0.08, -0.155, 0.017, '#4fb3ff', false);
       dot(0.08, -0.155, 0.017, '#4fb3ff', false);
       break;
     case 'bow':
-      path([[0.16, -0.2], [0.05, -0.28], [0.06, -0.12]], '#ff7eb0');
-      path([[0.16, -0.2], [0.27, -0.28], [0.26, -0.12]], '#ff7eb0');
-      dot(0.16, -0.2, 0.035, '#ff4f93');
+      path([[0.16, -0.2], [0.05, -0.28], [0.06, -0.12]], tint ?? '#ff7eb0');
+      path([[0.16, -0.2], [0.27, -0.28], [0.26, -0.12]], tint ?? '#ff7eb0');
+      dot(0.16, -0.2, 0.035, tint ? darken(tint, 0.18) : '#ff4f93');
       break;
     case 'glasses': {
       if (eyesShut) break;
@@ -512,11 +530,11 @@ function drawAccessory(ctx: CanvasRenderingContext2D, acc: Accessory, s: number,
     }
     case 'scarf':
       // band around the neck and one end hanging over the back
-      ctx.fillStyle = '#e8424f';
+      ctx.fillStyle = tint ?? '#e8424f';
       pill(ctx, -0.2 * s, hy + 0.15 * s, 0.4 * s, 0.08 * s, 0.04 * s);
       ctx.fill();
       ctx.stroke();
-      path([[0.06, 0.2], [0.17, 0.2], [0.2, 0.42], [0.09, 0.42]], '#e8424f');
+      path([[0.06, 0.2], [0.17, 0.2], [0.2, 0.42], [0.09, 0.42]], tint ?? '#e8424f');
       ctx.strokeStyle = '#fff3e0';
       ctx.lineWidth = lw * 0.7;
       for (const x of [-0.1, 0, 0.1]) {
@@ -560,11 +578,67 @@ function drawAccessory(ctx: CanvasRenderingContext2D, acc: Accessory, s: number,
       ctx.stroke();
       for (const [x, y, r] of [[-0.1, -0.29, 0.075], [0.1, -0.29, 0.075], [0, -0.33, 0.09]]) dot(x, y, r, '#ffffff');
       break;
+    case 'flower': {
+      // a five-petal flower tucked by the left ear
+      const c = tint ?? '#ff8fb8';
+      ctx.lineWidth = lw * 0.5;
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2 - Math.PI / 2;
+        dot(-0.16 + Math.cos(a) * 0.052, -0.21 + Math.sin(a) * 0.052, 0.04, c);
+      }
+      dot(-0.16, -0.21, 0.03, '#ffcf40');
+      break;
+    }
+    case 'beret':
+      ctx.fillStyle = tint ?? '#d93a5a';
+      ctx.beginPath();
+      ctx.ellipse(0.03 * s, hy - 0.19 * s, 0.21 * s, 0.085 * s, -0.22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      dot(0.06, -0.28, 0.02, darken(tint ?? '#d93a5a', 0.2));
+      break;
+    case 'headphones': {
+      // band over the crown of the head, a cup over each ear
+      const c = tint ?? '#2fb4a8';
+      ctx.beginPath();
+      ctx.ellipse(0, hy - 0.02 * s, 0.235 * s, 0.25 * s, 0, Math.PI * 1.08, Math.PI * 1.92);
+      ctx.lineWidth = 0.075 * s;
+      ctx.strokeStyle = OUTLINE;
+      ctx.stroke();
+      ctx.lineWidth = 0.045 * s;
+      ctx.strokeStyle = c;
+      ctx.stroke();
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = lw * 0.8;
+      for (const side of [-1, 1]) {
+        ctx.fillStyle = c;
+        pill(ctx, side * 0.215 * s - 0.045 * s, hy - 0.11 * s, 0.09 * s, 0.15 * s, 0.04 * s);
+        ctx.fill();
+        ctx.stroke();
+      }
+      break;
+    }
+    case 'santa':
+      // floppy red hat leaning to the right, white trim and pompom
+      path([[-0.15, -0.17], [0.07, -0.36], [0.22, -0.43], [0.15, -0.17]], tint ?? '#e23d3d');
+      ctx.fillStyle = '#ffffff';
+      pill(ctx, -0.19 * s, hy - 0.215 * s, 0.38 * s, 0.075 * s, 0.037 * s);
+      ctx.fill();
+      ctx.stroke();
+      dot(0.22, -0.43, 0.042, '#ffffff');
+      break;
   }
   ctx.restore();
 }
 
 /** Rounded rectangle path (ctx.roundRect is missing on older Android WebViews). */
+/** A hex colour a little darker (amount 0..1). */
+function darken(hex: string, amount: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (v: number) => Math.round(v * (1 - amount)).toString(16).padStart(2, '0');
+  return `#${ch((n >> 16) & 255)}${ch((n >> 8) & 255)}${ch(n & 255)}`;
+}
+
 function pill(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
   ctx.beginPath();
   ctx.moveTo(x + r, y);

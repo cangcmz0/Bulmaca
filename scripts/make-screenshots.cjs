@@ -15,7 +15,7 @@ const fs = require('fs');
       level: 160, stars: Object.fromEntries(Array.from({ length: 159 }, (_, i) => [i + 1, (i % 4) ? 3 : 2])), hints: 5,
       streak: 6, dailyDone: null, seenKinds: ['spin', 'sleepy', 'scared'],
       reminders: { spin: 10, sleepy: 10, scared: 10 }, giftDay: null,
-      owned: ['tekir', 'smokin', 'van', 'fiyonk', 'korsan'], starsSpent: 300, homeCat: 'van', ...extra,
+      owned: ['tekir', 'smokin', 'karamel', 'van', 'cicek', 'dj', 'noel'], starsSpent: 300, homeCat: 'van', ...extra,
     })), extra);
     // each screenshot in a different painted room
     await p.goto(url('&theme=0')); await seed({}); await p.goto(url('&theme=0')); await p.waitForTimeout(1200);

@@ -431,6 +431,7 @@ def build_cat(coat):
     paw_c = coat.get('paws') or (accent if pattern == 'mask' else body_c)
     ear_c = accent if pattern == 'mask' else body_c
     acc = coat.get('acc')
+    tint = coat.get('accColor')
 
     ol = outline_mat()
     head_m = patterned('head', body_c, accent, pattern, 'head', coat)
@@ -500,7 +501,7 @@ def build_cat(coat):
 
     # accessories
     if acc == 'crown':
-        gold = fur('gold', '#ffcf40', rough=0.25, metal=1.0)
+        gold = fur('gold', tint or '#ffcf40', rough=0.25, metal=1.0)
         ring = assign(cylinder('crown', (0, 0.05, 0.92), 0.42, 0.26, rot=(-0.15, 0, 0)), gold)
         parts.append(ring)
         for k in range(7):
@@ -514,12 +515,13 @@ def build_cat(coat):
             assign(sphere(f'gem{s_}', (s_ * 0.28, -0.3, 0.92), (0.055, 0.03, 0.06), rot=(0, 0, s_ * 0.7)),
                    fur('sapph', '#3d8bff', rough=0.1))
     elif acc == 'bow':
-        pink = fur('pink', '#ff7eb0', rough=0.5)
+        pink = fur('pink', tint or '#ff7eb0', rough=0.5)
         for s_ in (-1, 1):
             w = assign(cone(f'bow{s_}', (0.62 + s_ * 0.2, -0.32, 0.72), 0.2, 0.03, 0.38, scale=(1, 0.45, 1),
                             rot=(0, -s_ * math.pi / 2 + 0.3, 0.35)), pink)
             parts.append(w)
-        k = assign(sphere('knot', (0.62, -0.38, 0.73), (0.09, 0.07, 0.09)), fur('pink2', '#ff4f93', rough=0.5))
+        k = assign(sphere('knot', (0.62, -0.38, 0.73), (0.09, 0.07, 0.09)),
+                   fur('pink2', mix_hex(tint, '#000000', 0.18) if tint else '#ff4f93', rough=0.5))
         parts.append(k)
     elif acc == 'glasses':
         frame = fur('frame', '#3b2a22', rough=0.3)
@@ -531,7 +533,7 @@ def build_cat(coat):
                   mat=frame)
         curve('bridge', [(-0.14, -1.02, 0.06), (0, -1.06, 0.1), (0.14, -1.02, 0.06)], 0.025, mat=frame)
     elif acc == 'scarf':
-        sm = stripy_mat('scarf', '#e8424f', '#fff3e0', 7.0, 'Z')
+        sm = stripy_mat('scarf', tint or '#e8424f', '#fff3e0', 7.0, 'Z')
         ring = assign(torus('scarf', (0, 0.12, -0.72), 0.7, 0.16, scale=(1, 0.95, 0.9), rot=(0.12, 0, 0)), sm)
         bpy.ops.mesh.primitive_cube_add(size=1, location=(0.36, -0.7, -1.08), rotation=(0.2, 0.15, 0.12))
         tail_end = bpy.context.active_object
@@ -579,6 +581,39 @@ def build_cat(coat):
         for k, (dx, dy, dz, r) in enumerate(((-0.3, 0.1, 1.2, 0.34), (0.3, 0.1, 1.2, 0.34), (0, 0.18, 1.32, 0.4),
                                              (0, -0.12, 1.18, 0.32))):
             parts.append(assign(sphere(f'puff{k}', (dx, dy, dz), (r, r, r * 0.9)), whitef))
+    elif acc == 'flower':
+        # five petals tucked by the left ear, facing the camera
+        petal = fur('petal', tint or '#ff8fb8', rough=0.5)
+        cx, cy, cz = -0.62, -0.36, 0.7
+        for k in range(5):
+            a = k * 2 * math.pi / 5 + math.pi / 2
+            parts.append(assign(sphere(f'petal{k}', (cx + math.cos(a) * 0.14, cy, cz + math.sin(a) * 0.14),
+                                       (0.11, 0.05, 0.11)), petal))
+        parts.append(assign(sphere('flowerC', (cx, cy - 0.04, cz), (0.08, 0.05, 0.08)), fur('pollen', '#ffcf40', rough=0.5)))
+    elif acc == 'beret':
+        felt = fur('beret', tint or '#d93a5a', rough=0.8)
+        parts.append(assign(sphere('beret', (0.1, 0.08, 0.86), (0.86, 0.8, 0.26), rot=(-0.12, 0.22, 0)), felt))
+        parts.append(assign(sphere('beretNub', (0.16, 0.06, 1.12), (0.07, 0.07, 0.08)), felt))
+    elif acc == 'headphones':
+        shell = fur('phones', tint or '#2fb4a8', rough=0.3)
+        pad = fur('pad', '#3b2f2c', rough=0.7)
+        band = curve('band', [(-1.06, 0.38, 0.05), (-0.9, 0.38, 0.8), (0, 0.38, 1.12), (0.9, 0.38, 0.8), (1.06, 0.38, 0.05)],
+                     0.07, mat=shell)
+        parts.append(to_mesh(band))
+        for s_ in (-1, 1):
+            parts.append(assign(cylinder(f'cup{s_}', (s_ * 1.12, 0.05, -0.02), 0.27, 0.2, rot=(0, math.pi / 2, 0)), shell))
+            assign(cylinder(f'pad{s_}', (s_ * 1.0, 0.05, -0.02), 0.22, 0.08, rot=(0, math.pi / 2, 0)), pad)
+    elif acc == 'santa':
+        red = fur('santa', tint or '#e23d3d', rough=0.7)
+        trim = fur('trim', '#ffffff', rough=0.9)
+        tilt = 0.5
+        base = Vector((0.05, 0.12, 0.92))
+        hat = assign(cone('santaHat', base + Vector((math.sin(tilt) * 0.55, 0, math.cos(tilt) * 0.55)), 0.66, 0.06, 1.1,
+                          rot=(0, tilt, 0)), red)
+        ring = assign(torus('santaTrim', base, 0.7, 0.15, rot=(-0.1, 0.12, 0)), trim)
+        tip = base + Vector((math.sin(tilt) * 1.1, 0, math.cos(tilt) * 1.1))
+        pom = assign(sphere('pompom', tip, (0.17, 0.17, 0.17)), trim)
+        parts += [hat, ring, pom]
 
     if shine:
         glow = fur('spark', '#fff4b0', rough=0.3, emit=('#fff2a0', 6.0))

@@ -10,11 +10,11 @@ export const MONET = {
    */
   interstitialFromLevel: 8,
   /** Won levels between interstitials. */
-  interstitialEvery: (_level: number): number => 3,
-  /** Never two interstitials closer than this. */
-  interstitialMinGapMs: 90_000,
+  interstitialEvery: (_level: number): number => 2,
+  /** Never two interstitials closer than this (quick levels stretch it to about one in 2-3 levels). */
+  interstitialMinGapMs: 60_000,
   /** Someone who just watched a rewarded ad gets a break from interstitials. */
-  quietAfterRewardedMs: 120_000,
+  quietAfterRewardedMs: 90_000,
 
   rewardedLives: 1,
   rewardedSeconds: 30,
