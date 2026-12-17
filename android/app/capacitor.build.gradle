@@ -12,6 +12,8 @@ dependencies {
     implementation project(':capacitor-community-admob')
     implementation project(':capacitor-app')
     implementation project(':capacitor-haptics')
+    implementation project(':capacitor-share')
+    implementation project(':capawesome-capacitor-app-review')
     implementation project(':capgo-native-purchases')
 
 }

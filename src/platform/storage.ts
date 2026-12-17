@@ -38,6 +38,8 @@ export interface SaveData {
   /** Remove Ads: YYYY-MM-DD of the last free "+2 hints" from the hint button, and how many that day. */
   freeHintsDay: string | null;
   freeHintsCount: number;
+  /** How many times Google Play's in-app review sheet has been requested (see platform/social.ts). */
+  reviewAsks: number;
 }
 
 const KEY = 'kedi-kacisi-save-v1';
@@ -68,6 +70,7 @@ const DEFAULTS: SaveData = {
   adStarsCount: 0,
   freeHintsDay: null,
   freeHintsCount: 0,
+  reviewAsks: 0,
 };
 
 /** A fresh copy, so the shared defaults' objects and arrays are never mutated through a save. */
@@ -108,6 +111,7 @@ export function sanitize(raw: unknown): SaveData {
   d.bonusStars = Math.max(0, d.bonusStars);
   d.adStarsCount = Math.max(0, Math.floor(d.adStarsCount));
   d.freeHintsCount = Math.max(0, Math.floor(d.freeHintsCount));
+  d.reviewAsks = Math.max(0, Math.floor(d.reviewAsks));
   return d;
 }
 

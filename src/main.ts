@@ -18,6 +18,7 @@ import { adStarsLeft, freeHintsLeft, grantAdStars, takeFreeHints } from './platf
 import { DAILY_STARS, STARS_PER_HINT, affordableHints, earnedStars, spendableStars, tradeStars } from './platform/stars';
 import { MONET, pacing } from './platform/monetization';
 import { store } from './platform/store';
+import { askReview, rateApp, shareApp, shouldAskReview } from './platform/social';
 import { load, save, todayKey, yesterdayKey } from './platform/storage';
 import { COATS, drawCat, drawSleepy, voiceOf } from './render/cat';
 import { HomeScene } from './render/home';
@@ -517,6 +518,15 @@ function finishWin(): void {
       }
       actions.push({ label: t('home'), run: goHome });
       openModal(art, perfect ? t('perfect') : t('winTitle'), withRank(''), actions, statsLine);
+    }
+    // A natural moment for Google Play's review sheet: a good win, the card already up, no ad next.
+    if (!isDaily && shouldAskReview(data.wins, data.reviewAsks, stars)) {
+      window.setTimeout(() => {
+        if (state !== wonState || $('game').classList.contains('hidden')) return; // moved on: try after a later win
+        data.reviewAsks++;
+        save(data);
+        void askReview();
+      }, 900);
     }
   }, 650);
 }
@@ -1083,6 +1093,8 @@ function openSettings(): void {
       label: `📳 ${t('vibration')}: ${onOff(data.vibration)}`,
       run: () => { data.vibration = !data.vibration; haptics.enabled = data.vibration; save(data); vibrate(30); openSettings(); },
     },
+    { label: t('rateApp'), run: () => { closeModal(); void rateApp(); } },
+    { label: t('shareApp'), run: shareGame },
   ];
   // Required by Google's consent rules for players in the EU/UK.
   if (!data.noAds && ads.privacyOptionsRequired()) {
@@ -1095,35 +1107,48 @@ function openSettings(): void {
   openModal(icons.gear.replace('<svg', '<svg class="settings-art"'), t('settings'), '', actions, `${t('title')} · ${t('version')} ${__APP_VERSION__}`);
 }
 
+/** Share sheet with a ready-made invite (the player can edit it in the app they pick). */
+async function shareGame(): Promise<void> {
+  closeModal();
+  const text = t('shareText').replace('{n}', String(data.level));
+  const result = await shareApp(t('title'), text, t('shareDialog'));
+  if (result === 'copied') showNotice(t('shareCopied'), 2200);
+}
+
+/** The exit question on the home screen (Android back), so a stray tap never closes the game. */
+function confirmExit(): void {
+  openModal('<span class="big-emoji">🐾</span>', t('exitTitle'), t('exitText'), [
+    { label: t('exitStay'), primary: true, run: closeModal },
+    { label: t('exitLeave'), run: () => { closeModal(); void App.exitApp(); } },
+  ]);
+}
+
 $('settings-btn').addEventListener('click', () => { sfx.unlock(); sfx.click(); openSettings(); });
 $('legal-close').addEventListener('click', () => { sfx.click(); closeLegal(); openSettings(); });
 
 // ---------------------------------------------------------------- Android integration
 
+/** Android back: closes the top layer, leaves a level for home, and asks before leaving the game. */
+function handleBack(): void {
+  if (adShowing || !$('ad').classList.contains('hidden')) return; // never skip an ad (or a payment) with back
+  if (!$('legal').classList.contains('hidden')) { closeLegal(); openSettings(); return; }
+  if (!$('modal').classList.contains('hidden')) {
+    // Back closes a card only when it has a harmless way out (settings, offers, intros).
+    const title = $('modal-title').textContent ?? '';
+    const blocking = [t('trappedTitle'), t('loseTitle'), t('timeUpTitle')].includes(title);
+    // On a win card, back means "I'm done": go home rather than strand them on an empty board.
+    if (state?.won) { goHome(); return; }
+    if (!blocking) { closeModal(); return; }
+    if (state) { closeModal(); startLevel(state.level.number); }
+    return;
+  }
+  if (['game', 'collection', 'ranks'].some((id) => !$(id).classList.contains('hidden'))) { goHome(); return; }
+  // home screen: ask first (back again, or "Keep playing", closes the question)
+  confirmExit();
+}
+
 if (Capacitor.isNativePlatform()) {
-  let lastBack = 0;
-  void App.addListener('backButton', () => {
-    if (adShowing || !$('ad').classList.contains('hidden')) return; // never skip an ad (or a payment) with back
-    if (!$('legal').classList.contains('hidden')) { closeLegal(); openSettings(); return; }
-    if (!$('modal').classList.contains('hidden')) {
-      // Back closes a card only when it has a harmless way out (settings, offers, intros).
-      const title = $('modal-title').textContent ?? '';
-      const blocking = [t('trappedTitle'), t('loseTitle'), t('timeUpTitle')].includes(title);
-      // On a win card, back means "I'm done": go home rather than strand them on an empty board.
-      if (state?.won) { goHome(); return; }
-      if (!blocking) { closeModal(); return; }
-      if (state) { closeModal(); startLevel(state.level.number); }
-      return;
-    }
-    if (['game', 'collection', 'ranks'].some((id) => !$(id).classList.contains('hidden'))) { goHome(); return; }
-    const now = Date.now();
-    if (now - lastBack < 2000) { void App.exitApp(); return; }
-    lastBack = now;
-    const notice = $('ad-notice');
-    notice.textContent = t('exitHint');
-    notice.classList.remove('hidden');
-    window.setTimeout(() => notice.classList.add('hidden'), 1800);
-  });
+  void App.addListener('backButton', handleBack);
   void App.addListener('pause', () => sfx.suspend());
   void App.addListener('resume', () => {
     sfx.resume();
@@ -1213,5 +1238,6 @@ if (params.get('debug') === '1') {
     renderer,
     sfx,
     start: (n: number) => startLevel(n),
+    back: handleBack,
   };
 }

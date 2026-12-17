@@ -7,9 +7,9 @@ Oyun teknik olarak hazır. Bu rehber, Play Console'da senin yapman gereken adım
 | | Durum |
 |---|---|
 | Hedef API | Android 16 (API 36), Play'in şu anki kuralı |
-| Paket | `release/Patikac-1.5.5.aab`, yükleme anahtarıyla imzalı |
+| Paket | `release/Patikac-1.5.6.aab`, yükleme anahtarıyla imzalı |
 | Paket adı | `com.patikac.game` (ilk yüklemeden sonra **asla değişmez**) |
-| Sürüm | 1.5.5 (versionCode 23) |
+| Sürüm | 1.5.6 (versionCode 24) |
 | Reklam | AdMob ödüllü ve geçiş reklamları, Google'ın AB onay formuyla birlikte. **Şimdilik test kimlikleriyle geliyor.** |
 | Satın alma | Google Play Billing 9.1: 5 ürün, oyun içi mağaza ve satın alımların geri yüklenmesi |
 | Simge, açılış ekranı, mağaza görselleri | `store/` klasöründe |
@@ -127,29 +127,31 @@ Satın alımları Google Play kendisi işliyor. Oyun satın alma bilgisini bir s
 ## 6. Kapalı test (14 günlük sayaç)
 1. **Test → Kapalı test → Kanal oluştur**.
 2. Test kullanıcıları: en az **12 kişinin** Gmail adresini ekle (aile, arkadaş, test grupları).
-3. **Yeni sürüm oluştur → `release/Patikac-1.5.5.aab` dosyasını yükle**.
+3. **Yeni sürüm oluştur → `release/Patikac-1.5.6.aab` dosyasını yükle**.
    - İlk yüklemede **Play Uygulama İmzalama**'yı kabul et (önerilen). Google son imzayı kendisi atar, bizim anahtarımız yükleme anahtarı olarak kalır.
-   - Sürüm notu (1.5.5 için, Play'in `<dil>` etiketli kutusuna yapıştır):
+   - Sürüm notu (1.5.6 için, Play'in `<dil>` etiketli kutusuna yapıştır):
      ```
      <tr-TR>
+     • Ayarlar'a "Oyunu puanla" ve "Arkadaşına gönder" eklendi
+     • Ana ekranda geri tuşu artık oyunu kapatmadan önce soruyor
      • Reklamsız alanlar artık hiç reklam görmez, ödüller reklamsız gelir
      • Yeni sesler: her kaçan kedi bir melodinin notasını çalar, her bölüm küçük bir şarkı
      • 16 yeni kedi: koleksiyonda artık 36 kedi var (DJ, Ressam, Yılbaşı, Elmas…)
-     • Ana ekranda Kediler ve Sıralama düğmeleri, rütbe merdiveni
-     • Her bölümde yeni bir oda: 9 yeni çizim arka plan
+     • Ana ekranda Kediler ve Sıralama düğmeleri, her bölümde yeni bir oda
      • Hata düzeltmeleri
      </tr-TR>
      <en-US>
+     • New in Settings: "Rate the game" and "Share with a friend"
+     • The back button now asks before closing the game from the home screen
      • Remove Ads now removes every ad, and rewards come without ads
      • New sounds: every escaping cat plays the next note of a tune, each level is a little song
      • 16 new cats: the collection now has 36 (DJ, Artist, Jolly, Diamond…)
-     • Cats and Ranking buttons on the home screen, a rank ladder
-     • A new room every level: 9 new illustrated backgrounds
+     • Cats and Ranking buttons on the home screen, a new room every level
      • Bug fixes
      </en-US>
      ```
 4. İncelemeye gönder. Onay gelince test kullanıcılarına katılım linkini gönder. **12 kişi katılıp 14 gün boyunca kalmalı.** Arada oynamaları ve geri bildirim vermeleri iyi olur, Google etkileşime de bakıyor.
-5. 14 gün dolunca **Production erişimi için başvur**.
+5. 14 gün dolunca **Production erişimi için başvur**. Formun cevapları: `store/production-access.md` (test raporundaki önerilerin hepsi 1.5.6'da yapıldı).
 
 ## 7. Production
 1. Gerçek AdMob kimlikleriyle derlenmiş, versionCode'u artırılmış yeni AAB'yi yükle.
@@ -170,7 +172,7 @@ keyAlias=upload
 keyPassword=<aynı şifre>
 ```
 
-1. `android/app/build.gradle` içinde `versionCode`'u 1 artır (23 → 24), `versionName`'i ve `package.json` sürümünü güncelle.
+1. `android/app/build.gradle` içinde `versionCode`'u 1 artır (24 → 25), `versionName`'i ve `package.json` sürümünü güncelle.
 2. `npm run release` komutunu çalıştır.
 3. Çıktılar:
    - `android/app/build/outputs/bundle/release/app-release.aab` (Play'e yüklenecek olan)
