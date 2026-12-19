@@ -29,7 +29,7 @@ const fs = require('fs');
     await shot('2-cats');
     // 3. hint in action on a bigger board
     await seed({});
-    await p.goto(url('&theme=5')); await p.evaluate(() => window.__kk.start(64)); await p.waitForTimeout(700);
+    await p.goto(url('&theme=5')); await p.evaluate(() => window.__kk.start(64)); await p.waitForTimeout(2200); // let the "Hard level" banner finish
     await p.click('#hint-btn'); await p.waitForTimeout(450);
     await shot('3-hint');
     // 4. boss level banner with the clock
