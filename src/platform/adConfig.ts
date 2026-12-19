@@ -10,8 +10,8 @@
  * with these IDs, or register your phone as a test device in AdMob.
  */
 export const AD_CONFIG = {
-  rewarded: 'ca-app-pub-3940256099942544/5224354917',
-  interstitial: 'ca-app-pub-3940256099942544/1033173712',
+  rewarded: 'ca-app-pub-8087442099920977/9136954419',
+  interstitial: 'ca-app-pub-8087442099920977/8629687950',
 };
 
 export const USING_TEST_ADS = AD_CONFIG.rewarded.startsWith('ca-app-pub-3940256099942544/');
