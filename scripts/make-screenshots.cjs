@@ -53,6 +53,10 @@ const fs = require('fs');
     await p.goto(url('&theme=6')); await p.waitForTimeout(700);
     await p.click('#stars-chip'); await p.waitForTimeout(700);
     await shot('6-collection');
+    // 7. the in-game shop (Remove Ads and hint packs)
+    await p.goto(url('&theme=1')); await p.waitForTimeout(900);
+    await p.click('#shop-btn', { force: true }); await p.waitForTimeout(800);
+    await shot('7-shop');
     await ctx.close();
   }
   console.log('screenshots written to store/screenshots');
