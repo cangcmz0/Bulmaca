@@ -8,9 +8,9 @@ export const MONET = {
    * players are hooked, and back off for anyone who chose to watch a rewarded ad. Most revenue is
    * meant to come from opt-in rewarded ads, which players don't resent.
    */
-  interstitialFromLevel: 8,
+  interstitialFromLevel: 6,  // 19 Ara (Gojira): ilk 5 bölümde reklam yok
   /** Won levels between interstitials. */
-  interstitialEvery: (_level: number): number => 2,
+  interstitialEvery: (_level: number): number => 1,  // 19 Ara (Gojira): her kazanılan ve kaybedilen bölümden sonra
   /** Never two interstitials closer than this (quick levels stretch it to about one in 2-3 levels). */
   interstitialMinGapMs: 60_000,
   /** Someone who just watched a rewarded ad gets a break from interstitials. */

@@ -543,17 +543,30 @@ async function nextLevel(n: number): Promise<void> {
     ], t('shopNote'));
     return;
   }
-  if (pacing.shouldShowInterstitial(n, data.levelsSinceAd, data.noAds)) {
-    adShowing = true;
-    let shown = false;
-    try { shown = await ads.showInterstitial(); } catch { /* never strand the player on a failed ad */ } finally { adShowing = false; }
-    // the count only resets when an ad really played (none loaded = try again after the next level)
-    if (shown) {
-      data.levelsSinceAd = 0;
-      save(data);
-      pacing.interstitialShown();
-    }
+  await maybeInterstitial(n);
+  startLevel(n);
+}
+
+/** Between levels only (after a win, or on "retry" after a loss), never mid-level; pacing decides. */
+async function maybeInterstitial(n: number): Promise<void> {
+  if (!pacing.shouldShowInterstitial(n, data.levelsSinceAd, data.noAds)) return;
+  adShowing = true;
+  let shown = false;
+  try { shown = await ads.showInterstitial(); } catch { /* never strand the player on a failed ad */ } finally { adShowing = false; }
+  // the count only resets when an ad really played (none loaded = try again after the next level)
+  if (shown) {
+    data.levelsSinceAd = 0;
+    save(data);
+    pacing.interstitialShown();
   }
+}
+
+/** "Retry" after a loss: the lost attempt counts like a finished level, then the ad may show. */
+async function retryAfterLoss(n: number): Promise<void> {
+  closeModal();
+  data.levelsSinceAd++;
+  save(data);
+  await maybeInterstitial(n);
   startLevel(n);
 }
 
@@ -584,11 +597,7 @@ function showLose(firstTime = true): void {
   }
   actions.push({
     label: t('retry'),
-    run: () => {
-      // Never show a forced ad right after a loss: that is when players quit.
-      closeModal();
-      startLevel(n);
-    },
+    run: () => { void retryAfterLoss(n); },
   });
   const copy: Record<string, [string, Key, Key]> = {
     time: ['<span class="big-emoji">⏰</span>', 'timeUpTitle', 'timeUpText'],
@@ -661,7 +670,7 @@ function showTrapped(firstTime: boolean): void {
     });
     actions.push(...hintAction(HINT_COST.skip, 'whatSkip', () => skipLevel(n)));
   }
-  actions.push({ label: t('retry'), primary: !actions.some((a) => a.primary), run: () => { closeModal(); startLevel(n); } });
+  actions.push({ label: t('retry'), primary: !actions.some((a) => a.primary), run: () => { void retryAfterLoss(n); } });
   openModal('<span class="big-emoji">🪤</span>', t('trappedTitle'), t('trappedText'), actions, t(data.noAds ? 'trappedNoteFree' : 'trappedAdNote'));
 }
 
