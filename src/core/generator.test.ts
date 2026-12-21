@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TOTAL_LEVELS, dailyLevel, generateLevel, kindFor } from './generator';
+import { BOSS_EVERY, TOTAL_LEVELS, dailyLevel, generateLevel, kindFor } from './generator';
 import { findSolution, freeCats, solve } from './solver';
 import { Level, idx } from './types';
 
@@ -70,7 +70,7 @@ describe('generateLevel', () => {
 
   it('follows the sawtooth: bosses are deeper than the easy level before them', () => {
     for (const block of [3, 8, 20]) {
-      const easy = generateLevel(block * 10 + 9), boss = generateLevel(block * 10 + 10);
+      const easy = generateLevel(block * BOSS_EVERY + 7), boss = generateLevel(block * BOSS_EVERY + 8);
       expect(easy.kind).toBe('easy');
       expect(boss.kind).toBe('boss');
       expect(boss.meta!.depth).toBeGreaterThan(easy.meta!.depth);
@@ -81,8 +81,24 @@ describe('generateLevel', () => {
     const perCat = (n: number) => { const l = generateLevel(n); return l.timeLimit! / l.cats.length; };
     expect(generateLevel(17).timeLimit).toBeNull(); // no timers before level 20
     expect(generateLevel(10).timeLimit).toBeNull();
-    expect(perCat(1004)).toBeLessThan(perCat(34));
-    expect(perCat(1000004)).toBeGreaterThanOrEqual(1.5);
+    expect(perCat(1003)).toBeLessThan(perCat(35));
+    expect(perCat(1000006)).toBeGreaterThanOrEqual(1.5);
+  });
+
+  it('bosses come every 8 levels, in two waves: a hard-sized board, then the full boss board', () => {
+    expect(BOSS_EVERY).toBe(8);
+    expect([8, 16, 24, 800].map(kindFor)).toEqual(['boss', 'boss', 'boss', 'boss']);
+    expect(kindFor(10)).not.toBe('boss');
+    for (const n of [16, 48, 400]) {
+      const w1 = generateLevel(n, 0, 1), w2 = generateLevel(n, 0, 2);
+      expect([w1.kind, w1.wave, w2.kind, w2.wave]).toEqual(['boss', 1, 'boss', 2]);
+      expect(w2.cats).toEqual(generateLevel(n).cats);
+      expect(w1.cats.length).toBeLessThan(w2.cats.length);
+      expect(winnable(w1), `level ${n} wave 1`).toBe(true);
+    }
+    // the wave only matters on boss levels; the daily stays a single board
+    expect(generateLevel(17, 0, 1).wave).toBeUndefined();
+    expect(dailyLevel(new Date(2026, 10, 23)).wave).toBeUndefined();
   });
 
   it('daily level is stable per day and winnable', () => {

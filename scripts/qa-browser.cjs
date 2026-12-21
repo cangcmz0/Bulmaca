@@ -10,7 +10,7 @@ const { chromium, devices } = require('playwright');
   await p.goto('http://localhost:4173/?debug=1');
   await p.evaluate(() => localStorage.setItem('kedi-kacisi-save-v1', JSON.stringify({ seenKinds: ['spin','sleepy','scared'], hints: 999 })));
   await p.goto('http://localhost:4173/?debug=1');
-  const levels = [3, 8, 9, 15, 25, 26, 33, 47, 60, 99, 120, 250, 500, 1000, 2500, 5000, 12000, 20000, 33333, 39999, 60000, 85000, 99999, 100000];
+  const levels = [3, 6, 8, 12, 16, 20, 25, 33, 47, 60, 99, 120, 250, 500, 1000, 2500, 5000, 12000, 20000, 33333, 39999, 60000, 85000, 99999, 100000];
   const report = { mismatch: {}, scaredFlip: 0, scaredSame: 0 };
   for (const n of levels) {
     await p.evaluate((n) => window.__kk.start(n), n);
@@ -27,6 +27,15 @@ const { chromium, devices } = require('playwright');
         board.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + c.px, clientY: r.top + c.py, bubbles: true }));
       };
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (let wave = 0; wave < 2; wave++) {
+      if (wave === 1) {
+        // boss: wave 2 drops in once wave 1 is cleared
+        if (st().level.kind !== 'boss' || st().level.wave !== 1) break;
+        const w1 = st();
+        for (let i = 0; i < 40 && st() === w1; i++) await wait(100);
+        out.waves = st().level.wave;
+        await wait(1800);
+      }
       for (let guard = 0; guard < 400 && st() && !st().won; guard++) {
         await wait(260); // let spin turn animations settle
         for (const c of st().cats.values()) {
@@ -42,12 +51,14 @@ const { chromium, devices } = require('playwright');
         tapCell(h.cat.x, h.cat.y);
         out.steps++;
       }
+      if (out.stuck) break;
+      }
       await wait(1500);
-      out.won = !st() || st().won || document.getElementById('modal-title').textContent.length > 0;
+      out.won = !st() || (st().won && st().level.wave !== 1);
       return out;
     });
     report.scaredFlip += res.scaredFlip; report.scaredSame += res.scaredSame;
-    console.log(String(n).padStart(5), 'steps', res.steps, 'won', res.won, 'stuck', res.stuck, 'facing mismatches', res.bad.length, res.bad.slice(0, 3));
+    console.log(String(n).padStart(5), res.waves ? 'waves 2' : '', 'steps', res.steps, 'won', res.won, 'stuck', res.stuck, 'facing mismatches', res.bad.length, res.bad.slice(0, 3));
     await p.evaluate(() => document.getElementById('modal').classList.add('hidden'));
   }
   console.log('scared cats drawn facing opposite of run:', report.scaredFlip, 'same as run:', report.scaredSame);

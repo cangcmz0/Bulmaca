@@ -8,13 +8,16 @@ type Mode = 'idle' | 'exit' | 'bump';
 interface VCat {
   id: number;
   cell: { x: number; y: number };
-  /** Where the cat looks (spin cats: starting direction). */
+  /** Where the cat looked when the level began (spin cats: starting direction). */
   dir: number;
   /** Where the cat moves once tapped; differs from dir for scared cats. */
   run: number;
   kind: CatKind;
   wakeAt: number;
-  /** Quarter turns shown for spin cats; eases towards the number of exits so far. */
+  /**
+   * Quarter turns added to dir, easing towards the target: exits so far (spin cats only) plus the
+   * whirls of spinners that left next to this cat.
+   */
   turn: number;
   /** Set once an escaping cat has crossed the board edge. */
   left?: boolean;
@@ -69,6 +72,9 @@ export class BoardRenderer {
   private flashUntil = 0;
   private wrongId = -1;
   private wrongUntil = 0;
+  private spotIds = new Set<number>();
+  private spotFrom = 0;
+  private spotUntil = 0;
 
   constructor(private canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d')!;
@@ -85,17 +91,37 @@ export class BoardRenderer {
     this.hintId = -1;
     this.wrongId = -1;
     this.wrongUntil = 0;
+    this.spotIds.clear();
     this.vcats.clear();
     const now = performance.now();
     for (const c of state.cats.values()) {
       this.vcats.set(c.id, {
-        id: c.id, cell: { x: c.x, y: c.y }, dir: c.dir, run: c.dir, kind: c.kind ?? 'normal', wakeAt: 0, turn: state.exits,
+        id: c.id, cell: { x: c.x, y: c.y }, dir: c.dir - state.twistOf(c.id), run: c.dir, kind: c.kind ?? 'normal', wakeAt: 0,
+        turn: this.turnTarget(c.id, c.kind ?? 'normal', state),
         coat: this.skin ? this.skin(c.id, c.coat) : c.coat,
         phase: Math.random() * Math.PI * 2, blinkAt: now + 1000 + Math.random() * 4000,
         mode: 'idle', t0: 0, reach: 0, shakeUntil: 0, hurtUntil: 0, dizzyUntil: 0, lastDust: 0, offset: 0,
       });
     }
     this.resize();
+  }
+
+  /** The current room's accent colour. */
+  get accent(): string {
+    return this.theme?.accent ?? '#ff7b54';
+  }
+
+  /** Rings and bounces these cats for a moment: "these are the new ones" after an intro card. */
+  spotlight(ids: number[], ms: number): void {
+    this.spotIds = new Set(ids);
+    this.spotFrom = performance.now();
+    this.spotUntil = this.spotFrom + ms;
+  }
+
+  /** 0..1 strength of the spotlight on an idle cat (fades out over its last half second). */
+  private spotOf(v: VCat, now: number): number {
+    if (v.mode !== 'idle' || !this.spotIds.has(v.id) || now > this.spotUntil) return 0;
+    return Math.min(1, (this.spotUntil - now) / 500);
   }
 
   /** True while this cat's hint highlight is still showing. */
@@ -223,9 +249,8 @@ export class BoardRenderer {
     this.drawHint(now);
 
     const list = [...this.vcats.values()];
-    const exits = this.state.exits;
     for (const v of list) {
-      if (v.kind === 'spin') v.turn += (exits - v.turn) * Math.min(1, dt * 20);
+      if (v.mode === 'idle') v.turn += (this.turnTarget(v.id, v.kind, this.state) - v.turn) * Math.min(1, dt * 14);
       this.update(v, now);
     }
     list.sort((a, b) => (a.mode === 'idle' ? 0 : 1) - (b.mode === 'idle' ? 0 : 1) || a.cell.y - b.cell.y);
@@ -243,17 +268,46 @@ export class BoardRenderer {
     v.run = run;
   }
 
-  /** Current gaze angle in quarter turns; spin cats swing round smoothly after each exit. */
-  /** Test hook: the quarter turn a cat is drawn facing (0-3), or null if it is moving/asleep. */
+  /** Test hook: the quarter turn a cat is drawn facing (0-3), or null if it is moving, turning or asleep. */
   gazeOf(id: number): number | null {
     const v = this.vcats.get(id);
     if (!v || v.mode !== 'idle' || (v.kind === 'sleepy' && this.state?.asleep.has(id))) return null;
+    // still swinging round after an escape or a whirl: no settled facing yet
+    if (this.state && Math.abs(v.turn - this.turnTarget(id, v.kind, this.state)) > 0.1) return null;
     return ((Math.round(this.gaze(v)) % 4) + 4) % 4;
   }
 
   private gaze(v: VCat): number {
-    if (v.kind !== 'spin') return v.dir;
-    return v.mode === 'idle' ? v.dir + v.turn : v.run; // a moving spin cat faces where it goes
+    if (v.kind !== 'spin' || v.mode === 'idle') return v.dir + v.turn;
+    return v.run; // a moving spin cat faces where it goes
+  }
+
+  private turnTarget(id: number, kind: CatKind, state: GameState): number {
+    return (kind === 'spin' ? state.exits : 0) + state.twistOf(id);
+  }
+
+  /** A spinner's whirl as it leaves: a gust swirls round its cell and the cats it turned wobble. */
+  whirl(cat: Cat, turned: Cat[]): void {
+    const now = performance.now();
+    const { px, py } = this.center(cat.x, cat.y);
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      const r = this.cs * 0.35;
+      this.particles.push({
+        x: px + Math.cos(a) * r, y: py + Math.sin(a) * r,
+        // tangential (clockwise) and slightly outwards, like a gust
+        vx: -Math.sin(a) * 170 + Math.cos(a) * 60, vy: Math.cos(a) * 170 + Math.sin(a) * 60,
+        life: 0, max: 0.5, color: i % 2 ? 'rgba(255,255,255,0.9)' : this.theme.accent,
+        size: this.cs * 0.08, kind: 'dust', rot: 0, vr: 0,
+      });
+    }
+    for (const o of turned) {
+      const v = this.vcats.get(o.id);
+      if (!v) continue;
+      v.shakeUntil = now + 350;
+      const c = this.center(o.x, o.y);
+      this.puff(c.px, c.py, 3);
+    }
   }
 
   /** Marks the cat whose move sealed a trap, so the player tries something else. */
@@ -266,8 +320,9 @@ export class BoardRenderer {
   restore(cat: Cat): void {
     const now = performance.now();
     this.vcats.set(cat.id, {
-      id: cat.id, cell: { x: cat.x, y: cat.y }, dir: cat.dir, run: cat.dir, kind: cat.kind ?? 'normal',
-      wakeAt: now, turn: this.state?.exits ?? 0, coat: this.skin ? this.skin(cat.id, cat.coat) : cat.coat,
+      id: cat.id, cell: { x: cat.x, y: cat.y }, dir: cat.dir - (this.state?.twistOf(cat.id) ?? 0), run: cat.dir,
+      kind: cat.kind ?? 'normal', wakeAt: now,
+      turn: this.state ? this.turnTarget(cat.id, cat.kind ?? 'normal', this.state) : 0, coat: this.skin ? this.skin(cat.id, cat.coat) : cat.coat,
       phase: Math.random() * Math.PI * 2, blinkAt: now + 2000,
       mode: 'idle', t0: 0, reach: 0, shakeUntil: 0, hurtUntil: 0, dizzyUntil: 0, lastDust: 0, offset: 0,
     });
@@ -354,7 +409,20 @@ export class BoardRenderer {
     let stretch = 1;
     if (v.mode === 'exit') stretch = (now - v.t0) < 60 ? 0.86 : 1.14;
     if (v.mode === 'bump') stretch = 1.08;
-    const hinted = this.hintId === v.id && now < this.hintUntil;
+    const spot = this.spotOf(v, now);
+    if (spot > 0) {
+      const ctx = this.ctx;
+      const pulse = ((now - this.spotFrom) % 800) / 800;
+      ctx.save();
+      ctx.strokeStyle = this.theme.accent;
+      ctx.lineWidth = Math.max(3, cs * 0.07);
+      ctx.globalAlpha = spot * (1 - pulse);
+      ctx.beginPath();
+      ctx.arc(px, py, cs * (0.4 + pulse * 0.3), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    const hinted = (this.hintId === v.id && now < this.hintUntil) || spot > 0;
     const coat = COATS[v.coat % COATS.length];
     const wake = now - v.wakeAt < 400 ? Math.sin((Math.PI * (now - v.wakeAt)) / 400) * 0.25 : 0;
     if (idle && v.kind === 'sleepy' && this.state?.asleep.has(v.id)) {

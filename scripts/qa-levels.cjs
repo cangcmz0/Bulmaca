@@ -31,6 +31,17 @@ const levels = args.flatMap((a) => {
       const board = document.getElementById('board');
       const out = { n, cats: kk.state.cats.size, kind: kk.state.level.kind, steps: 0, issues: [] };
       const trapped = document.getElementById('modal-title');
+      // boss levels come in two waves: after wave 1 the bigger board drops in, play on
+      for (let wave = 0; wave < 2; wave++) {
+      if (wave === 1) {
+        if (kk.state.level.kind !== 'boss' || kk.state.level.wave !== 1) break;
+        const w1 = kk.state;
+        for (let i = 0; i < 40 && kk.state === w1; i++) await wait(100);
+        if (kk.state === w1 || kk.state.level.wave !== 2) { out.issues.push('wave 2 never came'); break; }
+        out.waves = 2;
+        out.cats += kk.state.cats.size;
+        await wait(1700);
+      }
       for (let guard = 0; guard < 400 && !kk.state.won; guard++) {
         const st = kk.state;
         // drawn facing vs real run direction (scared cats look the other way on purpose)
@@ -57,6 +68,8 @@ const levels = args.flatMap((a) => {
           break;
         }
       }
+      if (out.issues.length) break;
+      }
       // wait for the last cat to run off and the win card to appear (up to 4 s)
       for (let i = 0; i < 40 && document.getElementById('modal').classList.contains('hidden'); i++) await wait(100);
       const title = trapped.textContent;
@@ -65,7 +78,7 @@ const levels = args.flatMap((a) => {
       out.title = title;
       return out;
     }, n);
-    const line = `${String(n).padStart(5)} ${res.kind.padEnd(8)} ${String(res.cats).padStart(3)} cats ${String(res.steps).padStart(3)} moves  ${res.issues.length ? '❌ ' + res.issues.slice(0, 3).join('; ') : '✓ ' + res.title}`;
+    const line = `${String(n).padStart(5)} ${res.kind.padEnd(8)} ${String(res.cats).padStart(3)} cats ${String(res.steps).padStart(3)} moves  ${res.waves ? '(2 waves) ' : ''}${res.issues.length ? '❌ ' + res.issues.slice(0, 3).join('; ') : '✓ ' + res.title}`;
     console.log(line);
     if (res.issues.length) problems.push(line);
   }

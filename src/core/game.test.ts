@@ -66,7 +66,7 @@ describe('GameState', () => {
   });
 
   it('runs out of time on timed levels and can buy more', () => {
-    const lvl = generateLevel(34); // a hard level past 20 is timed
+    const lvl = generateLevel(35); // a hard level past 20 is timed
     expect(lvl.kind).toBe('hard');
     expect(lvl.timeLimit).toBeGreaterThan(0);
     const g = new GameState(lvl);
@@ -102,6 +102,47 @@ describe('GameState', () => {
       expect(g.runDir(spin)).toBe((spin.dir + 1) % 4);
       g.undo();
       expect(g.runDir(spin)).toBe(spin.dir);
+    }
+  });
+
+  it("a leaving spinner's whirl turns the cats next to it, and undo turns them back", () => {
+    // [S][A] / [ ][B]: spinner S faces up (free), A faces down (blocked by B), B faces right (free).
+    const lvl = {
+      number: 99, w: 2, h: 2, mask: [true, true, true, true], kind: 'normal' as const, timeLimit: null,
+      cats: [
+        { id: 0, x: 0, y: 0, dir: 0 as const, coat: 0, kind: 'spin' as const },
+        { id: 1, x: 1, y: 0, dir: 2 as const, coat: 0 },
+        { id: 2, x: 1, y: 1, dir: 1 as const, coat: 0 },
+      ],
+    };
+    const g = new GameState(lvl);
+    const r = g.tap(0, 0);
+    expect(r.kind).toBe('exit');
+    if (r.kind === 'exit') expect(r.turned.map((c) => c.id)).toEqual([1]);
+    expect(g.cats.get(1)!.dir).toBe(3); // A now faces left, where S used to sit: free
+    expect(g.cats.get(2)!.dir).toBe(1); // B is not next to S: unchanged
+    expect(g.twistOf(1)).toBe(1);
+    g.undo();
+    expect(g.cats.get(1)!.dir).toBe(2);
+    expect(g.twistOf(1)).toBe(0);
+    g.tap(0, 0);
+    expect(g.tap(1, 0).kind).toBe('exit');
+  });
+
+  it('generated spinner levels stay winnable with whirls', () => {
+    for (const n of [8, 9, 12, 21, 48, 150, 600, 3000]) {
+      const lvl = generateLevel(n);
+      expect(lvl.cats.some((c) => c.kind === 'spin'), `level ${n}`).toBe(true);
+      const g = new GameState(lvl);
+      g.asleep.clear();
+      let guard = 500;
+      while (!g.won && guard-- > 0) {
+        const h = g.hint();
+        expect(h.kind, `level ${n}`).toBe('move');
+        if (h.kind !== 'move') break;
+        expect(g.tap(h.cat.x, h.cat.y).kind, `level ${n}`).toBe('exit');
+      }
+      expect(g.won, `level ${n}`).toBe(true);
     }
   });
 });

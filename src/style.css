@@ -606,3 +606,7 @@ html.narrow .btn-wake, html.narrow .btn-hint { padding: 6px 12px; }
 }
 .legal-bar { display: flex; justify-content: flex-end; padding: 8px 12px; }
 .legal iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+
+/* intro card demo of a special cat's rule */
+.intro-demo { width: 300px; max-width: 100%; height: auto; aspect-ratio: 5 / 3; display: block; margin: 0 auto; }
+#modal-actions .btn.wait { opacity: 0.45; filter: grayscale(0.4); transition: opacity 0.3s, filter 0.3s; }

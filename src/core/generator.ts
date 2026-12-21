@@ -1,5 +1,5 @@
 import { Rng, hashSeed } from './rng';
-import { dirAt, findSolution, firstBlocker, greedyOrder, occupancy, solve, stuckRate } from './solver';
+import { dirAt, findSolution, firstBlocker, greedyOrder, neighbours, occupancy, solve, stuckRate } from './solver';
 import { Cat, CatKind, Dir, DX, DY, Level, idx } from './types';
 
 export const COAT_COUNT = 6;
@@ -33,16 +33,20 @@ export const MAX_W = 9;
 export const MAX_H = 11;
 
 /**
- * Each block of 10 levels follows a sawtooth: a breather, normal levels, two hard spikes and a
- * boss at the end. Spikes are where players fail and reach for "continue" ads; the easy level
- * right before the boss keeps them from quitting.
+ * Each block of 8 levels follows a sawtooth: normal levels, two hard spikes, a breather and a boss
+ * at the end. Spikes are where players fail and reach for "continue" ads; the easy level right
+ * before the boss keeps them from quitting. (Blocks were 10 long until testers found the road to
+ * each boss too long.)
  */
-const PATTERN: LevelKind[] = ['normal', 'normal', 'normal', 'hard', 'normal', 'normal', 'hard', 'normal', 'easy', 'boss'];
+const PATTERN: LevelKind[] = ['normal', 'normal', 'hard', 'normal', 'normal', 'hard', 'easy', 'boss'];
+
+/** A boss level comes every this many levels. */
+export const BOSS_EVERY = PATTERN.length;
 
 export function kindFor(n: number): LevelKind {
   if (n <= 2) return 'tutorial';
-  if (n < 10) return n === 7 ? 'hard' : 'normal';
-  return PATTERN[(n - 1) % 10];
+  if (n < BOSS_EVERY) return n === 5 ? 'hard' : 'normal';
+  return PATTERN[(n - 1) % BOSS_EVERY];
 }
 
 /**
@@ -50,8 +54,9 @@ export function kindFor(n: number): LevelKind {
  * the phone cap around level 150), then a slow, steady squeeze, with deeper chains and tighter
  * clocks, that only peaks at the final level. Master Mode levels after that stay at the peak.
  */
-export function paramsFor(n: number): Params {
-  const kind = kindFor(n);
+export function paramsFor(n: number, as?: LevelKind): Params {
+  // `as`: build the board with another kind's settings (a boss's first wave is a hard-sized board)
+  const kind = as ?? kindFor(n);
   const g = Math.log2(1 + n / 5); // 0 at the start, ~5 at level 155, ~10 at level 5000
   let size = 4 + Math.floor(g);
   let fill = Math.min(0.93, 0.62 + 0.06 * Math.log2(1 + n / 3));
@@ -59,8 +64,8 @@ export function paramsFor(n: number): Params {
   // Every level after the two tutorials gets hardened: no more "tap anything and win" boards.
   let harden = n < 3 ? 0 : Math.min(4000, Math.round(60 + 12 * n));
   let secPerCat = 0;
-  // 0.39 at level 3, 0.43 at 20, 0.48 at 100, 0.58 at 1000, 0.73 at 40000, 0.76 at 100000
-  let chain = 0.36 + 0.028 * Math.log2(1 + m / 5);
+  // 0.43 at level 3, 0.47 at 20, 0.52 at 100, 0.62 at 1000, 0.77 at 40000, 0.8 at 100000
+  let chain = 0.4 + 0.028 * Math.log2(1 + m / 5);
   let free = 0; // extra allowance of cats that can leave at the very start
 
   if (kind === 'easy') {
@@ -282,7 +287,7 @@ function harden(rng: Rng, w: number, h: number, mask: boolean[], cats: Cat[], bu
 }
 
 /** Level where each special cat first appears (a normal level, never a boss). */
-export const INTRO: Record<Exclude<CatKind, 'normal'>, number> = { spin: 8, sleepy: 15, scared: 25 };
+export const INTRO: Record<Exclude<CatKind, 'normal'>, number> = { spin: 6, sleepy: 12, scared: 20 };
 
 /** How many of each special cat a level gets. Shares grow slowly to the last level. */
 export function specialsFor(n: number, kind: LevelKind, cats: number): Record<Exclude<CatKind, 'normal'>, number> {
@@ -310,7 +315,9 @@ export function specialsFor(n: number, kind: LevelKind, cats: number): Record<Ex
 /** Share of random-tapping players that should get stuck: how much planning a level demands. */
 export function stuckTargetFor(n: number, kind: LevelKind): number {
   const m = Math.min(n, TOTAL_LEVELS);
-  let t = 0.25 + 0.0434 * Math.log2(1 + m / INTRO.spin); // 0.29 at 8, 0.6 at ~2000, 0.84 at 100000
+  // The spinner's own intro level stays gentle; after it, testers asked for more bite early on.
+  if (n === INTRO.spin) return 0.25;
+  let t = 0.31 + 0.0434 * Math.log2(1 + m / INTRO.spin); // 0.35 at 8, 0.66 at ~2000, 0.9 at 100000
   if (kind === 'easy') t -= 0.15;
   if (kind === 'hard') t += 0.08;
   if (kind === 'boss') t += 0.12;
@@ -347,12 +354,27 @@ function addSpinCats(rng: Rng, w: number, h: number, cats: Cat[], count: number,
   if (count <= 0) return { cats, stuck: 0 };
   const order = greedyOrder(w, h, cats);
   const step = new Map(order.map((id, t) => [id, t]));
-  const spin = (list: Cat[], id: number): Cat[] => list.map((c) => {
-    if (c.id !== id) return c;
-    const t = step.get(c.id)!;
-    return { ...c, kind: 'spin' as CatKind, dir: ((((c.dir - t) % 4) + 4) % 4) as Dir };
-  });
-  // Greedy pick: each new spin cat is the candidate that makes random play get stuck most often.
+  const grid0 = occupancy(w, h, cats);
+  const near = new Map(cats.map((c) => [c.id, neighbours(w, h, grid0, c.x, c.y)]));
+  /**
+   * Turns cat `id` into a spinner and re-aims every cat so the greedy order still wins: at its
+   * exit step each cat must face the way it faced on the plain board. A spinner has turned once per
+   * earlier exit by then, and every cat has been blown once by each neighbouring spinner that left
+   * before it; the starting facing takes both back off.
+   */
+  const spin = (list: Cat[], id: number): Cat[] => {
+    const spinners = new Set(list.filter((c) => c.kind === 'spin').map((c) => c.id));
+    spinners.add(id);
+    return list.map((c, i) => {
+      const t = step.get(c.id)!;
+      const own = spinners.has(c.id) ? t : 0;
+      const blown = near.get(c.id)!.filter((o) => spinners.has(o) && step.get(o)! < t).length;
+      const plainDir = cats[i].dir;
+      const kind: CatKind = spinners.has(c.id) ? 'spin' : (c.kind ?? 'normal');
+      return { ...c, kind, dir: ((((plainDir - own - blown) % 4) + 4) % 4) as Dir };
+    });
+  };
+  // Greedy pick: each new spin cat is the candidate that brings random play closest to the target.
   let cur = cats;
   let curStuck = 0;
   for (let slot = 0; slot < count; slot++) {
@@ -368,16 +390,19 @@ function addSpinCats(rng: Rng, w: number, h: number, cats: Cat[], count: number,
       .sort((a, b) => (blocks.get(b.id) ?? 0) - (blocks.get(a.id) ?? 0) || rng.next() - 0.5);
     const plain = rng.shuffle(pool.slice(0, 8).map((c) => c.id)).slice(0, 5);
     if (plain.length === 0) break;
-    let pick = cur, pickStuck = -1;
+    // Whirls make a single spinner far more potent than before, so overshooting is as bad as
+    // falling short: keep the candidate whose stuck rate lands closest to the target.
+    let pick = cur, pickStuck = -1, pickOff = Infinity;
     for (const id of plain) {
       const next = spin(cur, id);
       const st = stuckRate(w, h, next, rng, 12);
-      if (st > pickStuck) { pick = next; pickStuck = st; }
+      const off = Math.abs(st - target);
+      if (off < pickOff) { pick = next; pickStuck = st; pickOff = off; }
     }
     cur = pick;
     curStuck = pickStuck;
-    // Stop early only when clearly past the target (single estimates are noisy).
-    if (curStuck >= target + 0.15 && slot >= 1) break;
+    // Stop once on target, or clearly past it (single estimates are noisy).
+    if (slot >= 1 && (Math.abs(curStuck - target) < 0.06 || curStuck >= Math.min(0.97, target + 0.15))) break;
   }
   return { cats: cur, stuck: stuckRate(w, h, cur, rng, 24) };
 }
@@ -389,10 +414,17 @@ function goalFor(p: Params, cats: number): Goal {
   };
 }
 
-export function generateLevel(n: number, salt = 0): Level {
+/**
+ * `wave` is for boss levels, which come in two waves: wave 1 is a hard-sized board, wave 2 the full
+ * boss board (the same board generateLevel(n) gives without a wave).
+ */
+export function generateLevel(n: number, salt = 0, wave?: 1 | 2): Level {
   const t = salt === 0 ? tutorial(n) : null;
   if (t) return t;
-  const p = paramsFor(n);
+  const first = wave === 1 && kindFor(n) === 'boss';
+  if (first) salt = (salt ^ 0x77a1) >>> 0;
+  const p = first ? { ...paramsFor(n, 'hard'), kind: 'boss' as const } : paramsFor(n);
+  const feel: LevelKind = first ? 'hard' : p.kind;
   const base = new Rng(hashSeed(n, 0x6b656469, salt));
   const mask = buildMask(base, p);
 
@@ -406,12 +438,12 @@ export function generateLevel(n: number, salt = 0): Level {
   }
   // Special cats go in before hardening so the climb builds chains around them (a spin cat
   // can leave whichever way is open, which would otherwise shortcut the chains).
-  const counts = specialsFor(n, p.kind, best.length);
+  const counts = specialsFor(n, feel, best.length);
   best = assignSpecials(new Rng(hashSeed(n, salt, 0x73706563)), best, counts);
   best = harden(new Rng(hashSeed(n, salt, 0x68617264)), p.w, p.h, mask, best, p.harden, goalFor(p, best.length));
   const depth = solve(p.w, p.h, best).depth;
   // A few independent tries; keep the one whose stuck rate lands closest to the target.
-  const goalStuck = stuckTargetFor(n, p.kind);
+  const goalStuck = stuckTargetFor(n, feel);
   let spun = addSpinCats(new Rng(hashSeed(n, salt, 0x7370696e)), p.w, p.h, best, counts.spin, goalStuck);
   for (let tryNo = 1; tryNo < 3 && counts.spin > 0 && Math.abs(spun.stuck - goalStuck) > 0.2; tryNo++) {
     const again = addSpinCats(new Rng(hashSeed(n, salt, 0x7370696e, tryNo)), p.w, p.h, best, counts.spin, goalStuck);
@@ -429,7 +461,9 @@ export function generateLevel(n: number, salt = 0): Level {
   // Spin cats need thinking time, so each buys a few seconds of clock.
   const extra = counts.spin * 3;
   const timeLimit = p.secPerCat > 0 ? Math.max(15, Math.round((best.length * p.secPerCat + extra) / 5) * 5) : null;
-  return { number: n, w: p.w, h: p.h, mask, cats: best, kind: p.kind, timeLimit, meta: { depth, stuckRate: spun.stuck } };
+  const level: Level = { number: n, w: p.w, h: p.h, mask, cats: best, kind: p.kind, timeLimit, meta: { depth, stuckRate: spun.stuck } };
+  if (wave && p.kind === 'boss') level.wave = wave;
+  return level;
 }
 
 /** Daily puzzle: same board for everyone on a given UTC day. */

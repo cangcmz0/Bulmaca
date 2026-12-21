@@ -25,7 +25,7 @@ Sounds easy? Wait until the spinners show up.
 • The first level teaches you as you play, and each new kind of cat comes with a short intro. Stuck? A hint always finds a winning move.
 
 🐱 SPECIAL CATS
-🌀 SPINNER CATS turn 90° every time ANY cat escapes. Free the wrong cat first and they lock up – you're cornered. Think one move ahead!
+🌀 SPINNER CATS turn 90° every time ANY cat escapes – and when a spinner escapes, its whirl turns the cats right next to it too. Free the wrong cat first and they lock up – you're cornered. Think one move ahead!
 😴 SLEEPY CATS hide which way they face until you tap them awake.
 😰 SCAREDY CATS run backwards, away from where they look. Your brain will want to argue.
 
@@ -74,7 +74,7 @@ Kolay mı sandın? Fırıldaklar gelene kadar bekle.
 • İlk bölüm oyunu oynarken öğretir, her yeni kedi türü kısa bir tanıtımla gelir. Takıldın mı? İpucu her zaman kazandıran hamleyi bulur.
 
 🐱 ÖZEL KEDİLER
-🌀 FIRILDAK KEDİLER, herhangi bir kedi kaçtığında 90° döner. Yanlış kediyi önce kaçırırsan kilitlenirler ve kıstırılırsın. Bir hamle ileriyi düşün!
+🌀 FIRILDAK KEDİLER, herhangi bir kedi kaçtığında 90° döner; fırıldak kaçarken de rüzgârı yanındaki kedileri çevirir. Yanlış kediyi önce kaçırırsan kilitlenirler ve kıstırılırsın. Bir hamle ileriyi düşün!
 😴 UYKUCU KEDİLER, sen dokunup uyandırana kadar hangi yöne baktıklarını saklar.
 😰 KORKAK KEDİLER, baktıkları yönün TERSİNE, geri geri kaçar. Beynin itiraz edecek.
 

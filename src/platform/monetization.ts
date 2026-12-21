@@ -20,8 +20,9 @@ export const MONET = {
   rewardedSeconds: 30,
   rewardedHints: 2,
 
-  /** Free hints for beating a boss; a rewarded ad multiplies it. */
-  bossHintReward: 1,
+  /** Free hints and stars for beating a boss (both waves); a rewarded ad multiplies them. */
+  bossHintReward: 2,
+  bossStarReward: 15,
   bossRewardMultiplier: 3,
 
   /** Offer "skip level for an ad" on hard/boss levels after this many failed attempts. */

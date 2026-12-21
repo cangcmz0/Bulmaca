@@ -6,7 +6,7 @@ import './style.css';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { GameState } from './core/game';
-import { INTRO, TOTAL_LEVELS, dailyLevel, generateLevel, kindFor } from './core/generator';
+import { BOSS_EVERY, INTRO, TOTAL_LEVELS, dailyLevel, generateLevel, kindFor } from './core/generator';
 import type { Cat, CatKind } from './core/types';
 import { AD_OFFERS, Key, LANG, offerLabel, t } from './i18n';
 import { ads } from './platform/ads';
@@ -20,8 +20,9 @@ import { MONET, pacing } from './platform/monetization';
 import { store } from './platform/store';
 import { askReview, rateApp, shareApp, shouldAskReview } from './platform/social';
 import { load, save, todayKey, yesterdayKey } from './platform/storage';
-import { COATS, drawCat, drawSleepy, voiceOf } from './render/cat';
+import { voiceOf } from './render/cat';
 import { HomeScene } from './render/home';
+import { playIntroDemo } from './render/introDemo';
 import { BoardRenderer } from './render/renderer';
 import { applyTheme, currentTheme, nextTheme, pinTheme } from './render/theme';
 import { icons } from './ui/icons';
@@ -123,9 +124,9 @@ function refreshHome(): void {
   $('ranks-sub').textContent = `${RANK_ICONS[r.index] ?? '🎖'} ${r.rank.name[LANG]}`;
   // Progress card: the bar fills towards the next boss, a goal that is always close.
   $('pc-level').textContent = n <= TOTAL_LEVELS ? `${levelName(n)} / ${fmt(TOTAL_LEVELS)}` : levelName(n);
-  const toBoss = Math.ceil(n / 10) * 10 - n;
+  const toBoss = Math.ceil(n / BOSS_EVERY) * BOSS_EVERY - n;
   $('pc-next').textContent = toBoss === 0 ? t('bossNext') : (toBoss === 1 ? t('bossIn1') : t('bossIn').replace('{n}', String(toBoss)));
-  $('pc-fill').style.width = `${(((n - 1) % 10) / 9) * 100}%`;
+  $('pc-fill').style.width = `${(((n - 1) % BOSS_EVERY) / (BOSS_EVERY - 1)) * 100}%`;
   const doneToday = data.dailyDone === todayKey();
   $('daily-label').textContent = doneToday ? t('dailyDone') : t('daily');
   const streakAlive = data.dailyDone === todayKey() || data.dailyDone === yesterdayKey();
@@ -143,7 +144,10 @@ function startLevel(n: number): void {
   isDaily = n < 1;
   // the daily puzzle belongs to the day it was opened, even if it is solved after midnight
   dailyDate = new Date();
-  const level = isDaily ? dailyLevel(dailyDate) : generateLevel(n);
+  // A boss comes in two waves; a player who already beat wave 1 of this boss retries from wave 2.
+  const boss = !isDaily && kindFor(n) === 'boss';
+  if (bossCheckpoint !== n) bossCheckpoint = null;
+  const level = isDaily ? dailyLevel(dailyDate) : boss ? generateLevel(n, 0, bossCheckpoint === n ? 2 : 1) : generateLevel(n);
   state = new GameState(level);
   winPending = false;
   rescuesUsed = 0;
@@ -188,24 +192,37 @@ function maybeIntro(n: number): void {
   showIntros([kind]);
 }
 
-/** Intro cards for the given kinds, one after another. */
+/**
+ * Intro cards for the given kinds, one after another. Each card plays a short looping demo of the
+ * rule, and its button only wakes up after a moment so a quick tap can't skip it unread. Once it
+ * closes, the cats of that kind on the board are spotlighted.
+ */
 function showIntros(kinds: (keyof typeof INTRO_TEXT)[]): void {
   const [kind, ...rest] = kinds;
   if (!kind) return;
   if (!data.seenKinds.includes(kind)) data.seenKinds.push(kind);
   save(data);
   const [title, text] = INTRO_TEXT[kind];
-  openModal('<canvas class="intro-art" id="intro-art" width="240" height="240"></canvas>', t(title), t(text), [
-    { label: t('gotIt'), primary: true, run: () => { closeModal(); showIntros(rest); } },
+  const forState = state;
+  openModal('<canvas class="intro-demo" id="intro-art" width="400" height="240"></canvas>', t(title), t(text), [
+    {
+      label: t('gotIt'), primary: true,
+      run: () => {
+        closeModal();
+        if (state && state === forState) {
+          renderer.spotlight([...state.cats.values()].filter((c) => c.kind === kind).map((c) => c.id), 3200);
+        }
+        showIntros(rest);
+      },
+    },
   ]);
-  const c = $<HTMLCanvasElement>('intro-art');
-  const ctx = c.getContext('2d')!;
-  const coat = COATS[kind === 'sleepy' ? 1 : kind === 'scared' ? 2 : 0];
-  if (kind === 'sleepy') drawSleepy(ctx, coat, 120, 125, 200, 0.4, 1);
-  else drawCat(ctx, coat, {
-    x: 120, y: 128, s: 190, angle: kind === 'spin' ? Math.PI / 4 : 0, stretch: 1, scale: 1, blink: false,
-    dizzy: false, hurt: 0, tail: 0.2, running: 0, sweat: kind === 'scared',
-  });
+  playIntroDemo($<HTMLCanvasElement>('intro-art'), kind, renderer.accent);
+  const btn = $('modal-actions').querySelector('button');
+  if (btn) {
+    btn.disabled = true;
+    btn.classList.add('wait');
+    window.setTimeout(() => { btn.disabled = false; btn.classList.remove('wait'); }, 1400);
+  }
 }
 
 function renderWake(): void {
@@ -225,12 +242,13 @@ function renderKind(): void {
   const badge = $('kind-badge');
   const shown = kind === 'easy' || kind === 'hard' || kind === 'boss';
   badge.className = `badge ${kind}${shown ? '' : ' hidden'}`;
-  if (shown) badge.textContent = t(kind);
+  const wave = state.level.wave;
+  if (shown) badge.textContent = wave ? `${t(kind)} ${wave}/2` : t(kind);
   const banner = $('banner');
   clockStartsAt = performance.now();
   if (kind === 'hard' || kind === 'boss') {
-    $('banner-title').textContent = t(kind === 'boss' ? 'bossBanner' : 'hardBanner');
-    $('banner-sub').textContent = kind === 'boss' ? t('bossSub') : timeLimit ? t('timedSub') : '';
+    $('banner-title').textContent = t(wave === 2 ? 'wave2Banner' : kind === 'boss' ? 'bossBanner' : 'hardBanner');
+    $('banner-sub').textContent = wave === 2 ? t('wave2Sub') : kind === 'boss' ? t('bossSub') : timeLimit ? t('timedSub') : '';
     banner.className = `banner ${kind}`;
     // restart the CSS animation
     void banner.offsetWidth;
@@ -327,10 +345,12 @@ async function watchRewarded(failOpen: boolean): Promise<boolean> {
  * For the first levels after a special cat is introduced, a one-line reminder of its rule. Rules
  * that look like bugs when forgotten (scared cats run backwards) come first.
  */
-function reminderFor(level: { cats: Cat[] }): Key | null {
+function reminderFor(level: { cats: Cat[]; number: number }): Key | null {
   if (isDaily) return null;
   const has = (k: CatKind) => level.cats.some((c) => c.kind === k);
   const order: [CatKind, Key][] = [['scared', 'remindScared'], ['spin', 'remindSpin'], ['sleepy', 'remindSleepy']];
+  // on the level that introduces a cat, its own rule comes first
+  order.sort(([a], [b]) => Number(INTRO[b as keyof typeof INTRO] === level.number) - Number(INTRO[a as keyof typeof INTRO] === level.number));
   for (const [kind, key] of order) {
     if (!has(kind) || (data.reminders[kind] ?? 0) >= 10) continue;
     data.reminders[kind] = (data.reminders[kind] ?? 0) + 1;
@@ -392,6 +412,7 @@ $('board').addEventListener('pointerdown', (e) => {
     renderWake();
   } else if (res.kind === 'exit') {
     renderer.exit(res.cat, res.dir);
+    if (res.cat.kind === 'spin') renderer.whirl(res.cat, res.turned);
     sfx.escape();
     vibrate(8);
     renderProgress();
@@ -422,9 +443,38 @@ $('board').addEventListener('pointerdown', (e) => {
   }
 });
 
+/** The boss level whose first wave the player has beaten, so a retry starts at wave 2. */
+let bossCheckpoint: number | null = null;
+
+/** Wave 1 of a boss is cleared: the second, bigger board drops in, keeping lives and mistakes. */
+function startBossWave2(): void {
+  if (!state) return;
+  const prev = state;
+  const n = prev.level.number;
+  bossCheckpoint = n;
+  state = new GameState(generateLevel(n, 0, 2));
+  state.lives = prev.lives;
+  state.mistakes = prev.mistakes;
+  winPending = false;
+  renderer.setState(state, currentTheme());
+  renderer.celebrate(false);
+  sfx.newLevel(n);
+  renderHearts();
+  renderProgress();
+  renderKind();
+  renderTimer();
+  renderWake();
+  combo = 0;
+}
+
 function finishWin(): void {
   if (!state) return;
+  if (state.level.kind === 'boss' && state.level.wave === 1) {
+    startBossWave2();
+    return;
+  }
   winPending = false;
+  if (state.level.kind === 'boss') bossCheckpoint = null;
   const stars = state.stars();
   const n = state.level.number;
   const boss = state.level.kind === 'boss';
@@ -448,7 +498,10 @@ function finishWin(): void {
     data.level = Math.max(data.level, n + 1);
     data.levelsSinceAd++;
     data.wins++;
-    if (boss) data.hints += MONET.bossHintReward;
+    if (boss) {
+      data.hints += MONET.bossHintReward;
+      data.bonusStars += MONET.bossStarReward;
+    }
   }
   fails.delete(n);
   save(data);
@@ -481,6 +534,7 @@ function finishWin(): void {
             closeModal();
             if (await watchRewarded(false)) {
               data.hints += MONET.bossHintReward * (MONET.bossRewardMultiplier - 1);
+              data.bonusStars += MONET.bossStarReward * (MONET.bossRewardMultiplier - 1);
               save(data);
               renderHints();
               sfx.hint();

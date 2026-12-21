@@ -8,7 +8,8 @@ export const DY: readonly number[] = [-1, 0, 1, 0];
  * normal: runs the way it faces.
  * sleepy: curled up, direction hidden until tapped awake (waking is free).
  * scared: runs backwards, away from the way it faces.
- * spin:   turns 90° clockwise every time any cat leaves, so the order of moves matters.
+ * spin:   turns 90° clockwise every time any cat leaves, so the order of moves matters; when it
+ *         leaves itself, its whirl turns the cats right next to it (up, down, left, right) 90° too.
  */
 export type CatKind = 'normal' | 'sleepy' | 'scared' | 'spin';
 
@@ -38,6 +39,8 @@ export interface Level {
   kind: 'tutorial' | 'easy' | 'normal' | 'hard' | 'boss' | 'daily';
   /** Seconds, or null for untimed levels. */
   timeLimit: number | null;
+  /** Boss levels: which of the two waves this board is. */
+  wave?: 1 | 2;
   /** How the generator rated this board (for tuning and tests). */
   meta?: { depth: number; stuckRate: number };
 }

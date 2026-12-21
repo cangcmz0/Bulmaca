@@ -383,66 +383,179 @@ export function drawCat(ctx: CanvasRenderingContext2D, coat: Coat, p: CatPose): 
 
 /** A sleepy cat curled into a ball: no head direction visible, a "z" floats up. */
 export function drawSleepy(ctx: CanvasRenderingContext2D, coat: Coat, x: number, y: number, size: number, t: number, scale: number): void {
+  // A cat curled up asleep, seen from the side: head resting on its front paws at the left, round
+  // back, tail wrapped round the front, ears up, eyes shut.
   const s = size * scale;
-  const lw = Math.max(1.5, s * 0.045);
+  const lw = Math.max(1.5, s * 0.04);
+  const breathe = 1 + Math.sin(t * 2.2) * 0.035;
+  const mark = coat.pattern === 'none' || coat.pattern === 'van' ? coat.shade : coat.patternColor;
   ctx.save();
   ctx.translate(x, y);
-  ctx.fillStyle = 'rgba(80, 40, 20, 0.16)';
-  ctx.beginPath();
-  ctx.ellipse(0, s * 0.26, s * 0.32, s * 0.1, 0, 0, Math.PI * 2);
-  ctx.fill();
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
+  // shadow
+  ctx.fillStyle = 'rgba(80, 40, 20, 0.16)';
+  ctx.beginPath();
+  ctx.ellipse(0, s * 0.25, s * 0.4, s * 0.08, 0, 0, Math.PI * 2);
+  ctx.fill();
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = lw;
-  const breathe = 1 + Math.sin(t * 2.2) * 0.03;
-  // body ball
+  // body: a round loaf, the back rising and falling as it breathes
   ctx.fillStyle = coat.body;
   ctx.beginPath();
-  ctx.ellipse(0, s * 0.03, s * 0.31 * breathe, s * 0.27 * breathe, 0, 0, Math.PI * 2);
+  ctx.ellipse(s * 0.07, s * 0.07 - (breathe - 1) * s * 0.5, s * 0.3, s * 0.18 * breathe, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  // tail wrapped around the front
-  ctx.lineWidth = s * 0.1 + lw * 2;
-  ctx.beginPath();
-  ctx.arc(0, s * 0.03, s * 0.25, 0.15 * Math.PI, 0.85 * Math.PI);
-  ctx.stroke();
-  ctx.strokeStyle = coat.pattern === 'mask' ? coat.patternColor : coat.shade;
-  ctx.lineWidth = s * 0.1;
-  ctx.stroke();
-  // tucked head with closed eyes
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = lw;
-  ctx.fillStyle = coat.body;
-  ctx.beginPath();
-  ctx.ellipse(-s * 0.06, -s * 0.04, s * 0.16, s * 0.13, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  for (const ex of [-0.12, -0.01]) {
+  if (coat.pattern === 'stripes' || coat.pattern === 'tuxedo' || coat.pattern === 'patches') {
+    ctx.save();
     ctx.beginPath();
-    ctx.arc(s * ex, -s * 0.05, s * 0.03, 0.1 * Math.PI, 0.9 * Math.PI);
-    ctx.stroke();
+    ctx.ellipse(s * 0.07, s * 0.07, s * 0.29, s * 0.17 * breathe, 0, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.strokeStyle = mark;
+    ctx.fillStyle = mark;
+    if (coat.pattern === 'stripes') {
+      ctx.lineWidth = s * 0.035;
+      for (const sx of [0.02, 0.12, 0.22]) {
+        ctx.beginPath();
+        ctx.moveTo(s * sx, -s * 0.14);
+        ctx.quadraticCurveTo(s * (sx + 0.03), -s * 0.04, s * (sx - 0.01), s * 0.02);
+        ctx.stroke();
+      }
+    } else if (coat.pattern === 'patches') {
+      ctx.beginPath();
+      ctx.ellipse(s * 0.16, -s * 0.04, s * 0.1, s * 0.07, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // tuxedo: white belly along the bottom
+      ctx.fillStyle = coat.patternColor;
+      ctx.beginPath();
+      ctx.ellipse(s * 0.02, s * 0.2, s * 0.24, s * 0.08, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = lw;
   }
-  // ears flat
-  ctx.fillStyle = coat.pattern === 'mask' ? coat.patternColor : coat.body;
-  for (const ex of [-0.17, 0.04]) {
+  // tail: from the hip round the front, its tip by the nose
+  const tail = coat.tail ?? (coat.pattern === 'mask' ? coat.patternColor : coat.shade);
+  const tailPath = () => {
     ctx.beginPath();
-    ctx.moveTo(s * ex, -s * 0.13);
-    ctx.lineTo(s * (ex + 0.05), -s * 0.22);
-    ctx.lineTo(s * (ex + 0.1), -s * 0.13);
-    ctx.closePath();
+    ctx.moveTo(s * 0.34, s * 0.1);
+    ctx.quadraticCurveTo(s * 0.36, s * 0.26, s * 0.1, s * 0.25);
+    ctx.quadraticCurveTo(-s * 0.08, s * 0.24, -s * 0.16, s * 0.2);
+  };
+  tailPath();
+  ctx.lineWidth = s * 0.085 + lw * 2;
+  ctx.stroke();
+  tailPath();
+  ctx.strokeStyle = tail;
+  ctx.lineWidth = s * 0.085;
+  ctx.stroke();
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = lw;
+  // front paws, the head rests on them
+  ctx.fillStyle = coat.paws ?? coat.body;
+  for (const px of [-0.3, -0.17]) {
+    ctx.beginPath();
+    ctx.ellipse(s * px, s * 0.17, s * 0.06, s * 0.04, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   }
-  // floating z
-  const zp = (t * 0.6) % 1;
-  ctx.globalAlpha = Math.sin(zp * Math.PI);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = `600 ${Math.max(10, s * (0.18 + zp * 0.1))}px Fredoka, system-ui, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.lineWidth = Math.max(2, s * 0.03);
-  ctx.strokeText('z', s * (0.2 + zp * 0.12), -s * (0.2 + zp * 0.25));
-  ctx.fillText('z', s * (0.2 + zp * 0.12), -s * (0.2 + zp * 0.25));
+  // head
+  const hx = -s * 0.22, hy = -s * 0.01;
+  const hr = s * 0.16;
+  ctx.fillStyle = coat.body;
+  // ears first, so the head outline sits over their base
+  for (const side of [-1, 1]) {
+    const bx = hx + side * hr * 0.55;
+    ctx.fillStyle = coat.pattern === 'mask' ? coat.patternColor : coat.body;
+    ctx.beginPath();
+    ctx.moveTo(bx - hr * 0.42, hy - hr * 0.55);
+    ctx.lineTo(bx + side * hr * 0.12, hy - hr * 1.38);
+    ctx.lineTo(bx + hr * 0.42, hy - hr * 0.62);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f4a7a3';
+    ctx.beginPath();
+    ctx.moveTo(bx - hr * 0.2, hy - hr * 0.7);
+    ctx.lineTo(bx + side * hr * 0.1, hy - hr * 1.15);
+    ctx.lineTo(bx + hr * 0.2, hy - hr * 0.74);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.fillStyle = coat.body;
+  ctx.beginPath();
+  ctx.ellipse(hx, hy, hr * 1.08, hr, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  if (coat.pattern === 'mask') {
+    ctx.fillStyle = coat.patternColor;
+    ctx.globalAlpha = 0.75;
+    ctx.beginPath();
+    ctx.ellipse(hx, hy + hr * 0.3, hr * 0.5, hr * 0.42, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  } else if (coat.pattern === 'stripes') {
+    ctx.strokeStyle = mark;
+    ctx.lineWidth = s * 0.025;
+    for (const k of [-0.25, 0, 0.25]) {
+      ctx.beginPath();
+      ctx.moveTo(hx + hr * k, hy - hr * 0.95);
+      ctx.lineTo(hx + hr * k * 0.8, hy - hr * 0.62);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = lw;
+  }
+  // closed eyes: two little upside-down arcs, like a contented smile (light lines on dark fur)
+  const dark = parseInt(coat.body.slice(1, 3), 16) + parseInt(coat.body.slice(3, 5), 16) + parseInt(coat.body.slice(5, 7), 16) < 330;
+  ctx.strokeStyle = dark ? '#d9cbb8' : OUTLINE;
+  ctx.lineWidth = Math.max(1.5, s * 0.03);
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.arc(hx + side * hr * 0.42, hy - hr * 0.02, hr * 0.24, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+  }
+  // nose and mouth
+  ctx.fillStyle = '#f08a8a';
+  ctx.beginPath();
+  ctx.moveTo(hx - hr * 0.12, hy + hr * 0.3);
+  ctx.lineTo(hx + hr * 0.12, hy + hr * 0.3);
+  ctx.lineTo(hx, hy + hr * 0.44);
+  ctx.closePath();
+  ctx.fill();
+  ctx.lineWidth = Math.max(1, s * 0.018);
+  ctx.strokeStyle = dark ? '#d9cbb8' : OUTLINE;
+  ctx.beginPath();
+  ctx.moveTo(hx, hy + hr * 0.44);
+  ctx.lineTo(hx, hy + hr * 0.56);
+  ctx.stroke();
+  // whiskers
+  ctx.globalAlpha = 0.7;
+  ctx.strokeStyle = dark ? '#d9cbb8' : OUTLINE;
+  for (const side of [-1, 1]) {
+    for (const dy of [0.38, 0.55]) {
+      ctx.beginPath();
+      ctx.moveTo(hx + side * hr * 0.55, hy + hr * dy);
+      ctx.lineTo(hx + side * hr * 1.35, hy + hr * (dy + (dy - 0.46) * 0.8));
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+  // floating z's above the head
+  for (let i = 0; i < 2; i++) {
+    const zp = (t * 0.5 + i * 0.5) % 1;
+    ctx.globalAlpha = Math.sin(zp * Math.PI);
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = OUTLINE;
+    ctx.font = `700 ${Math.max(10, s * (0.13 + zp * 0.1))}px Fredoka, system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.lineWidth = Math.max(2, s * 0.03);
+    const zx = s * (-0.02 + zp * 0.16), zy = -s * (0.2 + zp * 0.22);
+    ctx.strokeText('z', zx, zy);
+    ctx.fillText('z', zx, zy);
+  }
   ctx.globalAlpha = 1;
   ctx.restore();
 }

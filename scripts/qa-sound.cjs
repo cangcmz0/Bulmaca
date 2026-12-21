@@ -21,7 +21,7 @@ const { chromium } = require('playwright');
     AudioParam.prototype.setValueAtTime = function (v, t) { if (this.__osc) window.__freqs.push(Math.round(v)); return sv.call(this, v, t); };
     const co = BaseAudioContext.prototype.createOscillator;
     BaseAudioContext.prototype.createOscillator = function () { const o = co.call(this); o.frequency.__osc = true; return o; };
-    localStorage.setItem('kedi-kacisi-save-v1', JSON.stringify({ level: 12, tutorialDone: true, sound: true, music: false }));
+    localStorage.setItem('kedi-kacisi-save-v1', JSON.stringify({ level: 12, tutorialDone: true, sound: true, music: false, seenKinds: ['spin', 'sleepy', 'scared'] }));
   });
   await p.goto('http://localhost:4173/?debug=1&lang=tr');
   await p.waitForTimeout(1500);

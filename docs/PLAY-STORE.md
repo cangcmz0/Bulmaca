@@ -7,9 +7,9 @@ Oyun teknik olarak hazır. Bu rehber, Play Console'da senin yapman gereken adım
 | | Durum |
 |---|---|
 | Hedef API | Android 16 (API 36), Play'in şu anki kuralı |
-| Paket | `release/Patikac-1.5.6.aab`, yükleme anahtarıyla imzalı |
+| Paket | `release/Patikac-1.5.8.aab`, yükleme anahtarıyla imzalı |
 | Paket adı | `com.patikac.game` (ilk yüklemeden sonra **asla değişmez**) |
-| Sürüm | 1.5.6 (versionCode 24) |
+| Sürüm | 1.5.8 (versionCode 26) |
 | Reklam | AdMob ödüllü ve geçiş reklamları, Google'ın AB onay formuyla birlikte. **Şimdilik test kimlikleriyle geliyor.** |
 | Satın alma | Google Play Billing 9.1: 5 ürün, oyun içi mağaza ve satın alımların geri yüklenmesi |
 | Simge, açılış ekranı, mağaza görselleri | `store/` klasöründe |
@@ -127,31 +127,29 @@ Satın alımları Google Play kendisi işliyor. Oyun satın alma bilgisini bir s
 ## 6. Kapalı test (14 günlük sayaç)
 1. **Test → Kapalı test → Kanal oluştur**.
 2. Test kullanıcıları: en az **12 kişinin** Gmail adresini ekle (aile, arkadaş, test grupları).
-3. **Yeni sürüm oluştur → `release/Patikac-1.5.6.aab` dosyasını yükle**.
+3. **Yeni sürüm oluştur → `release/Patikac-1.5.8.aab` dosyasını yükle**.
    - İlk yüklemede **Play Uygulama İmzalama**'yı kabul et (önerilen). Google son imzayı kendisi atar, bizim anahtarımız yükleme anahtarı olarak kalır.
-   - Sürüm notu (1.5.6 için, Play'in `<dil>` etiketli kutusuna yapıştır):
+   - Sürüm notu (1.5.8 için, Play'in `<dil>` etiketli kutusuna yapıştır):
      ```
      <tr-TR>
-     • Ayarlar'a "Oyunu puanla" ve "Arkadaşına gönder" eklendi
-     • Ana ekranda geri tuşu artık oyunu kapatmadan önce soruyor
-     • Reklamsız alanlar artık hiç reklam görmez, ödüller reklamsız gelir
-     • Yeni sesler: her kaçan kedi bir melodinin notasını çalar, her bölüm küçük bir şarkı
-     • 16 yeni kedi: koleksiyonda artık 36 kedi var (DJ, Ressam, Yılbaşı, Elmas…)
-     • Ana ekranda Kediler ve Sıralama düğmeleri, her bölümde yeni bir oda
+     • Fırıldak kedi yenilendi: kaçarken rüzgârı yanındaki kedileri de 90° çeviriyor
+     • Boss seviyeleri artık 2 dalga, ödül 2 ipucu + 15 yıldız
+     • Boss her 8 seviyede bir geliyor, bölümler biraz daha zorlu
+     • Yeni kedi tanıtımları kuralı animasyonla gösteriyor
+     • Uykucu kedi yeniden çizildi: artık gerçekten kıvrılmış uyuyan bir kedi
      • Hata düzeltmeleri
      </tr-TR>
      <en-US>
-     • New in Settings: "Rate the game" and "Share with a friend"
-     • The back button now asks before closing the game from the home screen
-     • Remove Ads now removes every ad, and rewards come without ads
-     • New sounds: every escaping cat plays the next note of a tune, each level is a little song
-     • 16 new cats: the collection now has 36 (DJ, Artist, Jolly, Diamond…)
-     • Cats and Ranking buttons on the home screen, a new room every level
+     • Spinner cat reworked: when it escapes, its whirl turns the cats next to it 90°
+     • Boss levels now come in 2 waves, prize: 2 hints + 15 stars
+     • A boss every 8 levels, and levels are a bit tougher
+     • New cat intros show the rule with a little animation
+     • Sleepy cat redrawn: now a proper curled-up sleeping cat
      • Bug fixes
      </en-US>
      ```
 4. İncelemeye gönder. Onay gelince test kullanıcılarına katılım linkini gönder. **12 kişi katılıp 14 gün boyunca kalmalı.** Arada oynamaları ve geri bildirim vermeleri iyi olur, Google etkileşime de bakıyor.
-5. 14 gün dolunca **Production erişimi için başvur**. Formun cevapları: `store/production-access.md` (test raporundaki önerilerin hepsi 1.5.6'da yapıldı).
+5. 14 gün dolunca **Production erişimi için başvur**. Formun cevapları: `store/production-access.md` (test raporundaki önerilerin hepsi 1.5.6'da, ikinci test kullanıcısının geri bildirimleri 1.5.8'de yapıldı).
 
 ## 7. Production
 1. Gerçek AdMob kimlikleriyle derlenmiş, versionCode'u artırılmış yeni AAB'yi yükle.

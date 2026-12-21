@@ -44,7 +44,7 @@ const saved = (p) => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY)
   const ok = (cond, what) => report.push(`${cond ? 'OK  ' : 'FAIL'} ${what}`);
 
   // ---- Remove Ads owner
-  const { p, errs } = await page(b, { level: 12, tutorialDone: true, sound: false, music: false, noAds: true, hints: 0, wins: 20 });
+  const { p, errs } = await page(b, { level: 12, tutorialDone: true, sound: false, music: false, noAds: true, hints: 0, wins: 20, seenKinds: ['spin', 'sleepy', 'scared'] });
 
   await p.click('#gift-btn', { force: true });
   await p.waitForTimeout(300);
@@ -111,7 +111,7 @@ const saved = (p) => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY)
   ok(errs.length === 0, `no page errors ${JSON.stringify(errs)}`);
 
   // ---- regular player: offers still say "📺"
-  const r = await page(b, { level: 12, tutorialDone: true, sound: false, music: false, noAds: false, hints: 0, wins: 20 });
+  const r = await page(b, { level: 12, tutorialDone: true, sound: false, music: false, noAds: false, hints: 0, wins: 20, seenKinds: ['spin', 'sleepy', 'scared'] });
   await r.p.click('#gift-btn', { force: true });
   await r.p.waitForTimeout(300);
   m = await modal(r.p);

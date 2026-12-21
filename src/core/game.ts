@@ -1,4 +1,4 @@
-import { dirAt, findSolution, firstBlocker, freeCats, occupancy } from './solver';
+import { dirAt, findSolution, firstBlocker, freeCats, neighbours, occupancy } from './solver';
 import { Cat, Dir, Level, idx } from './types';
 
 export const START_LIVES = 3;
@@ -6,7 +6,8 @@ export const START_LIVES = 3;
 export type TapResult =
   | { kind: 'none' }
   | { kind: 'wake'; cat: Cat }
-  | { kind: 'exit'; cat: Cat; dir: Dir }
+  /** turned: cats next to an escaping spinner, blown a quarter turn clockwise by its whirl. */
+  | { kind: 'exit'; cat: Cat; dir: Dir; turned: Cat[] }
   | { kind: 'bump'; cat: Cat; dir: Dir; blocker: Cat; /** cells the cat travels before hitting */ steps: number };
 
 export type HintResult = { kind: 'move'; cat: Cat } | { kind: 'doomed' };
@@ -24,6 +25,10 @@ export class GameState {
   asleep: Set<number>;
   /** Cats that left, in order. Its length is how many quarter turns spin cats have made. */
   history: Cat[] = [];
+  /** For each cat in history: the neighbours its whirl turned (empty unless it was a spinner). */
+  private whirled: Cat[][] = [];
+  /** Quarter turns each cat has been blown by whirls so far (unbounded, for smooth drawing). */
+  twist = new Map<number, number>();
 
   constructor(level: Level) {
     this.level = level;
@@ -104,7 +109,18 @@ export class GameState {
     if (blockerId === -1) {
       this.cats.delete(cat.id);
       this.history.push(cat);
-      return { kind: 'exit', cat, dir };
+      const turned: Cat[] = [];
+      if (cat.kind === 'spin') {
+        for (const id of neighbours(w, h, grid, cat.x, cat.y)) {
+          const o = this.cats.get(id);
+          if (!o) continue;
+          o.dir = ((o.dir + 1) % 4) as Dir;
+          this.twist.set(id, (this.twist.get(id) ?? 0) + 1);
+          turned.push(o);
+        }
+      }
+      this.whirled.push(turned);
+      return { kind: 'exit', cat, dir, turned };
     }
     const blocker = this.cats.get(blockerId)!;
     const steps = Math.abs(blocker.x - cat.x) + Math.abs(blocker.y - cat.y) - 1;
@@ -113,11 +129,20 @@ export class GameState {
     return { kind: 'bump', cat, dir, blocker, steps };
   }
 
-  /** Puts the last cat that left back on the board (spin cats turn back with it). */
+  /** Puts the last cat that left back on the board (spin cats and whirled cats turn back with it). */
   undo(): Cat | undefined {
     const cat = this.history.pop();
-    if (cat) this.cats.set(cat.id, cat);
+    if (!cat) return undefined;
+    for (const o of this.whirled.pop() ?? []) {
+      o.dir = ((o.dir + 3) % 4) as Dir;
+      this.twist.set(o.id, (this.twist.get(o.id) ?? 1) - 1);
+    }
+    this.cats.set(cat.id, cat);
     return cat;
+  }
+
+  twistOf(id: number): number {
+    return this.twist.get(id) ?? 0;
   }
 
   /**

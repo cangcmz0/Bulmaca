@@ -87,6 +87,13 @@
 - **Fiyatlar (Türkiye):** başlangıç ₺109,99, reklamsız ₺89,99, ipucu paketleri ₺29,99 / ₺79,99 / ₺179,99. USD fiyatları aynı.
 - **Düzeltmeler:** mağazada Play'den fiyatı gelmeyen ürünler boş fiyatla görünüyordu (artık gizleniyor); oyun internetsiz açılınca mağaza hep "kullanılamıyor" kalıyordu (mağaza açılınca yeniden deneniyor); final kartı "8000 seviye" diyordu; ödüllü reklamla alınan ipucu hemen gösterilmiyordu; kazanma kartında geri tuşu oyuncuyu boş tahtada bırakıyordu; kusursuz bitişte kazanma sesi iki kez üst üste çalıyordu.
 
+## ✅ v1.5.8: Test kullanıcısı geri bildirimleri
+- **Fırıldak kedi yenilendi:** her kaçışta 90° dönmeye devam ediyor, ayrıca kendisi kaçarken rüzgârı yanındaki (üst, alt, sağ, sol) kedileri 90° çeviriyor. Ne zaman kaçırılacağı artık bir karar. Çözücü bunu hesaba katıyor ve çıkmaz durumları hızlıca ispatlıyor (gevşetilmiş kural testi). Üretici de bilinen kazanan sırayı koruyarak yönleri ayarlıyor.
+- **Boss:** her 8 seviyede bir (eskiden 10). İki dalga var: önce zor boyutunda bir tahta, ardından asıl boss tahtası ("2. Dalga!"). Canlar ve hatalar dalgadan dalgaya taşınıyor; 2. dalgada kaybeden oyuncu oradan yeniden başlıyor. Ödül 2 ipucu + 15 ⭐, reklamla 3 katı.
+- **Zorluk:** zincirler biraz daha derin, rastgele dokunuşla sıkışma hedefi yükseldi. Fırıldak 6., uykucu 12., korkak 20. seviyede tanıtılıyor.
+- **Tanıtım kartları:** kuralı canlandıran kısa bir animasyon var. "Anladım" düğmesi bir an bekliyor, kart kapanınca yeni kediler tahtada parlıyor.
+- **Uykucu kedi** yeniden çizildi: kulakları, kapalı gözleri ve patileriyle kıvrılmış bir kedi (eskiden salyangoz kabuğuna benziyordu).
+
 ## ⏭ Sonraki
 - Analitik (Firebase): D1/D7 tutma oranı, seviye bazında takılma noktaları
 - Uygulama içi değerlendirme isteği (In-App Review)
