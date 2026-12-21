@@ -64,8 +64,8 @@ export function paramsFor(n: number, as?: LevelKind): Params {
   // Every level after the two tutorials gets hardened: no more "tap anything and win" boards.
   let harden = n < 3 ? 0 : Math.min(4000, Math.round(60 + 12 * n));
   let secPerCat = 0;
-  // 0.43 at level 3, 0.47 at 20, 0.52 at 100, 0.62 at 1000, 0.77 at 40000, 0.8 at 100000
-  let chain = 0.4 + 0.028 * Math.log2(1 + m / 5);
+  // 0.47 at level 3, 0.53 at 20, 0.59 at 100, 0.7 at 1000, 0.86 at 40000, 0.9 at 100000
+  let chain = 0.45 + 0.03 * Math.log2(1 + m / 5);
   let free = 0; // extra allowance of cats that can leave at the very start
 
   if (kind === 'easy') {
@@ -88,11 +88,12 @@ export function paramsFor(n: number, as?: LevelKind): Params {
     free = -1;
   }
 
-  // Timers start once players know the game and tighten until the last level: 4.2 s per cat at
-  // the start, ~3.1 s at level 1000, 1.9 s at level 40000, 1.6 s at level 100000.
-  const tight = 4.2 - 0.222 * Math.log2(1 + m / 30);
-  if ((kind === 'hard' || kind === 'boss') && n >= 20) secPerCat = kind === 'boss' ? tight * 1.15 : tight;
-  else if (kind === 'normal' && n >= 150) secPerCat = tight * 1.6;
+  // Timers start once players know the game (hard and boss levels from 12, every normal level from
+  // 100) and tighten until the last level: 4 s per cat at the start, ~3 s at level 1000, 1.8 s at
+  // level 40000, 1.5 s at level 100000.
+  const tight = 4.0 - 0.21 * Math.log2(1 + m / 30);
+  if ((kind === 'hard' || kind === 'boss') && n >= 12) secPerCat = kind === 'boss' ? tight * 1.15 : tight;
+  else if (kind === 'normal' && n >= 100) secPerCat = tight * 1.6;
 
   const w = Math.max(4, Math.min(MAX_W, size));
   const h = Math.max(5, Math.min(MAX_H, size + 1 + (n >= 100 ? 1 : 0)));
@@ -287,7 +288,7 @@ function harden(rng: Rng, w: number, h: number, mask: boolean[], cats: Cat[], bu
 }
 
 /** Level where each special cat first appears (a normal level, never a boss). */
-export const INTRO: Record<Exclude<CatKind, 'normal'>, number> = { spin: 6, sleepy: 12, scared: 20 };
+export const INTRO: Record<Exclude<CatKind, 'normal'>, number> = { spin: 4, sleepy: 10, scared: 17 };
 
 /** How many of each special cat a level gets. Shares grow slowly to the last level. */
 export function specialsFor(n: number, kind: LevelKind, cats: number): Record<Exclude<CatKind, 'normal'>, number> {
@@ -317,10 +318,10 @@ export function stuckTargetFor(n: number, kind: LevelKind): number {
   const m = Math.min(n, TOTAL_LEVELS);
   // The spinner's own intro level stays gentle; after it, testers asked for more bite early on.
   if (n === INTRO.spin) return 0.25;
-  let t = 0.31 + 0.0434 * Math.log2(1 + m / INTRO.spin); // 0.35 at 8, 0.66 at ~2000, 0.9 at 100000
+  let t = 0.42 + 0.04 * Math.log2(1 + m / INTRO.spin); // 0.46 at 4, 0.6 at 100, 0.74 at 1000, 0.95 by ~70000
   if (kind === 'easy') t -= 0.15;
-  if (kind === 'hard') t += 0.08;
-  if (kind === 'boss') t += 0.12;
+  if (kind === 'hard') t += 0.1;
+  if (kind === 'boss') t += 0.15;
   return Math.max(0.1, Math.min(0.9, t));
 }
 
@@ -410,7 +411,7 @@ function addSpinCats(rng: Rng, w: number, h: number, cats: Cat[], count: number,
 function goalFor(p: Params, cats: number): Goal {
   return {
     depth: Math.max(2, Math.round(cats * p.chain)),
-    free: Math.max(1, Math.min(5, 1 + Math.round(cats / 14) + p.free)),
+    free: Math.max(1, Math.min(4, 1 + Math.round(cats / 20) + p.free)),
   };
 }
 
@@ -445,7 +446,7 @@ export function generateLevel(n: number, salt = 0, wave?: 1 | 2): Level {
   // A few independent tries; keep the one whose stuck rate lands closest to the target.
   const goalStuck = stuckTargetFor(n, feel);
   let spun = addSpinCats(new Rng(hashSeed(n, salt, 0x7370696e)), p.w, p.h, best, counts.spin, goalStuck);
-  for (let tryNo = 1; tryNo < 3 && counts.spin > 0 && Math.abs(spun.stuck - goalStuck) > 0.2; tryNo++) {
+  for (let tryNo = 1; tryNo < 3 && counts.spin > 0 && Math.abs(spun.stuck - goalStuck) > 0.15; tryNo++) {
     const again = addSpinCats(new Rng(hashSeed(n, salt, 0x7370696e, tryNo)), p.w, p.h, best, counts.spin, goalStuck);
     if (Math.abs(again.stuck - goalStuck) < Math.abs(spun.stuck - goalStuck)) spun = again;
   }

@@ -87,6 +87,13 @@
 - **Fiyatlar (Türkiye):** başlangıç ₺109,99, reklamsız ₺89,99, ipucu paketleri ₺29,99 / ₺79,99 / ₺179,99. USD fiyatları aynı.
 - **Düzeltmeler:** mağazada Play'den fiyatı gelmeyen ürünler boş fiyatla görünüyordu (artık gizleniyor); oyun internetsiz açılınca mağaza hep "kullanılamıyor" kalıyordu (mağaza açılınca yeniden deneniyor); final kartı "8000 seviye" diyordu; ödüllü reklamla alınan ipucu hemen gösterilmiyordu; kazanma kartında geri tuşu oyuncuyu boş tahtada bırakıyordu; kusursuz bitişte kazanma sesi iki kez üst üste çalıyordu.
 
+## ✅ v1.5.9: Daha zorlu, baştan sona kademeli
+Testçiler oyunu kolay buldu. Zorluk her aralıkta yükseldi, artış ilk bölümden son bölüme kadar kademeli. Rastgele dokunan bir oyuncunun sıkışma oranı 3–10. seviyelerde %21'den %35'e, 11–30'da %38'den %58'e, 31–100'de %46'dan %66'ya, 100–1000'de %62'den %75'e, sonrasında %86'dan %91'e çıktı.
+- Zincirler daha derin (0.45 + 0.03·log₂(1+n/5)), başta serbest kedi hedefi daha az.
+- Sıkışma hedefi 0.42 + 0.04·log₂(1+n/4); zor seviyelerde +0.10, boss'ta +0.15.
+- Özel kediler daha erken geliyor: fırıldak 4., uykucu 10., korkak 17. seviyede.
+- Süre sınırı: zor ve boss seviyelerde 12. seviyeden, normal seviyelerde 100. seviyeden itibaren var. Kedi başına süre 4.0 sn'den başlıyor.
+
 ## ✅ v1.5.8: Test kullanıcısı geri bildirimleri
 - **Fırıldak kedi yenilendi:** her kaçışta 90° dönmeye devam ediyor, ayrıca kendisi kaçarken rüzgârı yanındaki (üst, alt, sağ, sol) kedileri 90° çeviriyor. Ne zaman kaçırılacağı artık bir karar. Çözücü bunu hesaba katıyor ve çıkmaz durumları hızlıca ispatlıyor (gevşetilmiş kural testi). Üretici de bilinen kazanan sırayı koruyarak yönleri ayarlıyor.
 - **Boss:** her 8 seviyede bir (eskiden 10). İki dalga var: önce zor boyutunda bir tahta, ardından asıl boss tahtası ("2. Dalga!"). Canlar ve hatalar dalgadan dalgaya taşınıyor; 2. dalgada kaybeden oyuncu oradan yeniden başlıyor. Ödül 2 ipucu + 15 ⭐, reklamla 3 katı.

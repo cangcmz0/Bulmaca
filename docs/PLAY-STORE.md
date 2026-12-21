@@ -7,9 +7,9 @@ Oyun teknik olarak hazır. Bu rehber, Play Console'da senin yapman gereken adım
 | | Durum |
 |---|---|
 | Hedef API | Android 16 (API 36), Play'in şu anki kuralı |
-| Paket | `release/Patikac-1.5.8.aab`, yükleme anahtarıyla imzalı |
+| Paket | `release/Patikac-1.5.9.aab`, yükleme anahtarıyla imzalı |
 | Paket adı | `com.patikac.game` (ilk yüklemeden sonra **asla değişmez**) |
-| Sürüm | 1.5.8 (versionCode 26) |
+| Sürüm | 1.5.9 (versionCode 27) |
 | Reklam | AdMob ödüllü ve geçiş reklamları, Google'ın AB onay formuyla birlikte. **Şimdilik test kimlikleriyle geliyor.** |
 | Satın alma | Google Play Billing 9.1: 5 ürün, oyun içi mağaza ve satın alımların geri yüklenmesi |
 | Simge, açılış ekranı, mağaza görselleri | `store/` klasöründe |
@@ -127,25 +127,25 @@ Satın alımları Google Play kendisi işliyor. Oyun satın alma bilgisini bir s
 ## 6. Kapalı test (14 günlük sayaç)
 1. **Test → Kapalı test → Kanal oluştur**.
 2. Test kullanıcıları: en az **12 kişinin** Gmail adresini ekle (aile, arkadaş, test grupları).
-3. **Yeni sürüm oluştur → `release/Patikac-1.5.8.aab` dosyasını yükle**.
+3. **Yeni sürüm oluştur → `release/Patikac-1.5.9.aab` dosyasını yükle**.
    - İlk yüklemede **Play Uygulama İmzalama**'yı kabul et (önerilen). Google son imzayı kendisi atar, bizim anahtarımız yükleme anahtarı olarak kalır.
-   - Sürüm notu (1.5.8 için, Play'in `<dil>` etiketli kutusuna yapıştır):
+   - Sürüm notu (1.5.9 için, Play'in `<dil>` etiketli kutusuna yapıştır):
      ```
      <tr-TR>
-     • Fırıldak kedi yenilendi: kaçarken rüzgârı yanındaki kedileri de 90° çeviriyor
-     • Boss seviyeleri artık 2 dalga, ödül 2 ipucu + 15 yıldız
-     • Boss her 8 seviyede bir geliyor, bölümler biraz daha zorlu
-     • Yeni kedi tanıtımları kuralı animasyonla gösteriyor
-     • Uykucu kedi yeniden çizildi: artık gerçekten kıvrılmış uyuyan bir kedi
-     • Hata düzeltmeleri
+     • Daha zorlu bulmacalar: ilk bölümden sonuncuya kadar zorluk kademeli olarak arttı
+     • Fırıldak kedi 4. bölümde geliyor, yanlış sırayla kaçırmak daha çok kıstırıyor
+     • Süreli bölümler daha erken başlıyor
+     • Fırıldak kedi yenilendi: kaçarken yanındaki kedileri de 90° çeviriyor
+     • Boss seviyeleri 2 dalga, ödül 2 ipucu + 15 yıldız
+     • Yeni kedi tanıtımları animasyonlu, uykucu kedi yeniden çizildi
      </tr-TR>
      <en-US>
-     • Spinner cat reworked: when it escapes, its whirl turns the cats next to it 90°
-     • Boss levels now come in 2 waves, prize: 2 hints + 15 stars
-     • A boss every 8 levels, and levels are a bit tougher
-     • New cat intros show the rule with a little animation
-     • Sleepy cat redrawn: now a proper curled-up sleeping cat
-     • Bug fixes
+     • Tougher puzzles: difficulty now ramps up step by step from the first level to the last
+     • Spinner cats arrive at level 4, and a wrong order corners you more often
+     • Timed levels start earlier
+     • Spinner cat reworked: when it escapes, it turns the cats next to it 90°
+     • Boss levels come in 2 waves, prize: 2 hints + 15 stars
+     • Animated new-cat intros, sleepy cat redrawn
      </en-US>
      ```
 4. İncelemeye gönder. Onay gelince test kullanıcılarına katılım linkini gönder. **12 kişi katılıp 14 gün boyunca kalmalı.** Arada oynamaları ve geri bildirim vermeleri iyi olur, Google etkileşime de bakıyor.
