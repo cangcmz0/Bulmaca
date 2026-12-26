@@ -28,6 +28,7 @@ function wav(chL, chR, rate) {
     const { TapTune, midiHz } = await import('/src/platform/tune.ts');
     const rate = 44100, len = Math.ceil(+secs * rate);
     const ctx = new OfflineAudioContext(2, len, rate);
+    const spoken = events.split(',').map((e) => e.split(':')).filter((e) => e[1] === 'v').map(([t, , d]) => [+t, +t + +d]);
     // the same real cat recordings the game plays (src/assets/sfx, see CREDITS.md)
     const S = {};
     const names = [...new Set(Object.values(VOICE))];
@@ -53,7 +54,9 @@ function wav(chL, chR, rate) {
     };
     const master = ctx.createGain(); master.gain.value = 0.8;
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
-    master.connect(comp).connect(ctx.destination);
+    // game sound steps back while somebody speaks ("t:v:seconds")
+    const duck = ctx.createGain(); master.connect(comp).connect(duck).connect(ctx.destination);
+    for (const [a, z] of spoken) { duck.gain.setTargetAtTime(0.42, Math.max(0, a - 0.05), 0.05); duck.gain.setTargetAtTime(1, z - 0.05, 0.12); }
     const musicBus = ctx.createGain(); musicBus.gain.value = kind === 'meows' ? 0 : 0.4; musicBus.connect(master);
     const sfxBus = ctx.createGain(); sfxBus.gain.value = 0.6; sfxBus.connect(master);
     const tuneBus = ctx.createGain();
@@ -75,10 +78,21 @@ function wav(chL, chR, rate) {
     }
     // soundtrack events: "t:kind" separated by commas
     // e = escape (next tune note), b = bump, k = wake, w = win, l = lose, h = hint
+    // for the social videos: i = countdown tick, p = caption pop, z = deep hit, s = whoosh, m = happy meow,
+    // q = the music drops out for a moment ("t:q:seconds")
     for (const ev of events.split(',').filter(Boolean)) {
-      const [t, k] = ev.split(':');
+      const [t, k, arg] = ev.split(':');
       if (k === 'e') tap(+t);
       if (k === 'b') grumpy(+t);
+      if (k === 'i') { tone(ctx, sfxBus, +t, 880, 0.09, 'triangle', 0.3); tone(ctx, sfxBus, +t, 1760, 0.05, 'sine', 0.12); }
+      if (k === 'p') tone(ctx, sfxBus, +t, 420, 0.1, 'sine', 0.3, 900);
+      if (k === 'z') { tone(ctx, sfxBus, +t, 150, 0.6, 'sine', 0.9, 38); tone(ctx, sfxBus, +t, 90, 0.25, 'triangle', 0.4, 45); }
+      if (k === 's') tone(ctx, sfxBus, +t, 260, 0.22, 'triangle', 0.14, 1100);
+      if (k === 'm') play(VOICE.happy, +t, 0.45);
+      if (k === 'q') {
+        musicBus.gain.setValueAtTime(0.4, +t); musicBus.gain.linearRampToValueAtTime(0, +t + 0.04);
+        musicBus.gain.setValueAtTime(0, +t + +arg); musicBus.gain.linearRampToValueAtTime(0.4, +t + +arg + 0.3);
+      }
       if (k === 'k') play(VOICE.wake, +t, 0.42);
       if (k === 'w') win(+t);
       if (k === 'l') { [392, 311].forEach((f, i) => tone(ctx, sfxBus, +t + i * 0.16, f, 0.3, 'sine', 0.2, f * 0.94)); play(VOICE.sad, +t + 0.3, 0.36); }
