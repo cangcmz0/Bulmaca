@@ -14,3 +14,5 @@ store/videos/
 store/audio-preview/
 dist-artifact
 scripts/blender/.render/
+store/qa-langs/
+smoke-*.png

@@ -13,8 +13,8 @@
         <div class="home-top">
           <button class="chip chip-btn" id="stars-chip"></button>
           <div class="home-top-right">
-            <button class="icon-btn emoji-btn" id="shop-btn" aria-label="Mağaza">🛒</button>
-            <button class="icon-btn" id="settings-btn" aria-label="Ayarlar"></button>
+            <button class="icon-btn emoji-btn" id="shop-btn" aria-label="Mağaza" data-t-aria="shop">🛒</button>
+            <button class="icon-btn" id="settings-btn" aria-label="Ayarlar" data-t-aria="settings"></button>
           </div>
         </div>
         <div class="logo">
@@ -60,7 +60,7 @@
 
       <section id="game" class="screen hidden">
         <header class="hud">
-          <button class="icon-btn" id="back-btn" aria-label="Geri"></button>
+          <button class="icon-btn" id="back-btn" aria-label="Geri" data-t-aria="back"></button>
           <div class="hud-title" id="level-label"></div>
           <div class="hearts" id="hearts"></div>
         </header>
@@ -93,7 +93,7 @@
 
       <section id="collection" class="screen hidden">
         <header class="hud">
-          <button class="icon-btn" id="col-back" aria-label="Geri"></button>
+          <button class="icon-btn" id="col-back" aria-label="Geri" data-t-aria="back"></button>
           <div class="hud-title" data-t="collection"></div>
           <div class="chip chip-sm" id="col-stars"></div>
         </header>
@@ -125,7 +125,7 @@
 
       <section id="ranks" class="screen hidden">
         <header class="hud">
-          <button class="icon-btn" id="ranks-back" aria-label="Geri"></button>
+          <button class="icon-btn" id="ranks-back" aria-label="Geri" data-t-aria="back"></button>
           <div class="hud-title" data-t="ranking"></div>
           <div class="chip chip-sm" id="ranks-stars"></div>
         </header>
@@ -158,7 +158,7 @@
       </div>
 
       <div id="legal" class="legal hidden" role="dialog" aria-modal="true">
-        <div class="legal-bar"><button class="icon-btn" id="legal-close" aria-label="Kapat">✕</button></div>
+        <div class="legal-bar"><button class="icon-btn" id="legal-close" aria-label="Kapat" data-t-aria="close">✕</button></div>
         <iframe id="legal-frame" title="Patikaç"></iframe>
       </div>
       <div id="ad-notice" class="ad-notice hidden" role="status"></div>
@@ -167,7 +167,7 @@
         <div class="ad-box">
           <div class="ad-title"></div>
           <div class="ad-count"></div>
-          <button class="ad-close" aria-label="Kapat">✕</button>
+          <button class="ad-close" aria-label="Kapat" data-t-aria="close">✕</button>
         </div>
       </div>
     </div>

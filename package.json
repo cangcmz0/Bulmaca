@@ -1,7 +1,7 @@
 {
   "name": "patikac",
   "private": true,
-  "version": "1.5.9",
+  "version": "1.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -29,6 +29,7 @@
     "@capacitor/share": "^8.0.3",
     "@capawesome/capacitor-app-review": "^8.1.0",
     "@capgo/native-purchases": "^8.9.6",
-    "@fontsource/fredoka": "^5.1.0"
+    "@fontsource/fredoka": "^5.1.0",
+    "@fontsource/nunito": "^5.3.1"
   }
 }

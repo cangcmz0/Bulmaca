@@ -9,7 +9,7 @@
   /* Capacitor injects --safe-area-inset-*; browsers use env() */
   --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
-  font-family: 'Fredoka', system-ui, sans-serif;
+  font-family: 'Fredoka', 'PatiCyrillic', system-ui, sans-serif;
   color: var(--ink);
   -webkit-tap-highlight-color: transparent;
 }
@@ -149,7 +149,7 @@ h1 {
 .btn-play { min-height: 72px; font-size: 28px; animation: breathe 1.8s ease-in-out infinite; }
 @keyframes breathe { 50% { transform: scale(1.03); } }
 .btn-play:active { animation: none; }
-.btn-gift { background: #ffe08a; }
+.btn-gift { background: #ffe08a; color: var(--outline); }
 .btn-gift.ready { animation: wiggle 2.2s ease-in-out infinite; }
 @keyframes wiggle { 0%, 80%, 100% { transform: rotate(0); } 85% { transform: rotate(-4deg); } 90% { transform: rotate(4deg); } 95% { transform: rotate(-2deg); } }
 .progress-card {
@@ -161,7 +161,7 @@ h1 {
   color: var(--outline);
 }
 .pc-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
-.pc-level { font-size: 20px; font-weight: 600; }
+.pc-level { font-size: 20px; font-weight: 600; white-space: nowrap; }
 .pc-next { font-size: 15px; font-weight: 600; opacity: 0.8; text-align: right; }
 .pc-track {
   position: relative;
@@ -423,6 +423,7 @@ h1 {
 html.narrow .btn-wake span:last-child { display: none; }
 html.narrow .btn-wake, html.narrow .btn-hint { padding: 6px 12px; }
 .progress { min-width: 0; }
+#progress-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .home-top-right { display: flex; gap: 10px; }
 .emoji-btn { font-size: 24px; line-height: 1; }

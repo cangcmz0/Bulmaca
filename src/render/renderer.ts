@@ -197,7 +197,7 @@ export class BoardRenderer {
   floatText(x: number, y: number, text: string, color: string, size = 0.45): void {
     // keep long labels ("Legendary x10!") inside the board area instead of off the screen edge
     const px = Math.max(16, this.cs * size);
-    this.ctx.font = `600 ${px}px Fredoka, system-ui, sans-serif`;
+    this.ctx.font = `600 ${px}px Fredoka, PatiCyrillic, system-ui, sans-serif`;
     const half = this.ctx.measureText(text).width / 2 + px * 0.3;
     x = Math.min(Math.max(x, half), this.W - half);
     this.particles.push({
@@ -538,7 +538,7 @@ export class BoardRenderer {
         p.vy *= 0.94;
         const pop = p.life < 0.12 ? 0.6 + (p.life / 0.12) * 0.5 : 1.1 - Math.min(0.1, (p.life - 0.12));
         ctx.globalAlpha = Math.min(1, k * 2.5);
-        ctx.font = `600 ${p.size * pop}px Fredoka, system-ui, sans-serif`;
+        ctx.font = `600 ${p.size * pop}px Fredoka, PatiCyrillic, system-ui, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.lineJoin = 'round';

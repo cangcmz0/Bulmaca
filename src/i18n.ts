@@ -1,4 +1,11 @@
-const STRINGS = {
+import { de } from './locales/de';
+import { es } from './locales/es';
+import { fr } from './locales/fr';
+import { id } from './locales/id';
+import { pt } from './locales/pt';
+import { ru } from './locales/ru';
+
+const BASE = {
   tr: {
     title: 'Patikaç',
     subtitle: 'Kedileri doğru sırayla kaçır!',
@@ -174,6 +181,7 @@ const STRINGS = {
     bonusStars: '📺 Reklam izle, +{n} ⭐',
     buyPending: 'Ödeme bekleniyor. Tamamlanınca otomatik eklenecek.',
     noAdNow: 'Şu an reklam yok, biraz sonra tekrar dene.',
+    back: 'Geri',
   },
   en: {
     title: 'Patikaç',
@@ -350,16 +358,63 @@ const STRINGS = {
     bonusStars: '📺 Watch ad, +{n} ⭐',
     buyPending: 'Payment pending. It will be added automatically once it completes.',
     noAdNow: 'No ad available right now. Try again in a moment.',
+    back: 'Back',
   },
 } as const;
 
-export type Key = keyof (typeof STRINGS)['tr'];
+export type Key = keyof (typeof BASE)['tr'];
 
-const lang: keyof typeof STRINGS = (() => {
+/** Every language the game speaks. Turkish is the default, English the fallback for anything else. */
+export const LANGS = ['tr', 'en', 'es', 'pt', 'de', 'fr', 'ru', 'id'] as const;
+export type Lang = (typeof LANGS)[number];
+
+/** Words that change with a count, for languages where "1 x / n xs" is not enough. */
+export type CountWord = 'cat' | 'mistake' | 'day';
+
+/** One translation: every UI string, the "watch an ad" start of the ad offers, rank titles and cat names. */
+export interface Locale {
+  strings: Record<Key, string>;
+  adPrefix: string;
+  /** Rank titles, in RANKS order. */
+  ranks: string[];
+  /** Collection cat names by cat id. */
+  cats: Record<string, string>;
+  /** Plural forms by Intl.PluralRules category ("one", "few", "many", "other"). */
+  forms?: Partial<Record<CountWord, Partial<Record<Intl.LDMLPluralRule, string>>>>;
+}
+
+const LOCALES: Record<Exclude<Lang, 'tr' | 'en'>, Locale> = { es, pt, de, fr, ru, id };
+
+const STRINGS: Record<Lang, Record<Key, string>> = {
+  tr: BASE.tr,
+  en: BASE.en,
+  es: es.strings,
+  pt: pt.strings,
+  de: de.strings,
+  fr: fr.strings,
+  ru: ru.strings,
+  id: id.strings,
+};
+
+/** The BCP 47 locale used for numbers and letter case. */
+export const LOCALE_TAG: Record<Lang, string> = {
+  tr: 'tr-TR', en: 'en-US', es: 'es-ES', pt: 'pt-BR', de: 'de-DE', fr: 'fr-FR', ru: 'ru-RU', id: 'id-ID',
+};
+
+/** Picks the language from ?lang= (for testing), else the device language, else English. */
+export function pickLang(forced: string | null, device: readonly string[]): Lang {
+  const known = (code: string | null | undefined): Lang | null => {
+    const base = (code ?? '').toLowerCase().split(/[-_]/)[0];
+    if (base === 'in') return 'id'; // old Android code for Indonesian
+    return (LANGS as readonly string[]).includes(base) ? (base as Lang) : null;
+  };
+  return known(forced) ?? device.map(known).find((l): l is Lang => l !== null) ?? 'en';
+}
+
+const lang: Lang = (() => {
   try {
-    const forced = new URLSearchParams(location.search).get('lang');
-    if (forced === 'tr' || forced === 'en') return forced;
-    return navigator.language.toLowerCase().startsWith('tr') ? 'tr' : 'en';
+    const device = navigator.languages?.length ? navigator.languages : [navigator.language];
+    return pickLang(new URLSearchParams(location.search).get('lang'), device);
   } catch {
     return 'en';
   }
@@ -369,10 +424,55 @@ export function t(key: Key): string {
   return STRINGS[lang][key];
 }
 
-export const LANG = lang;
+export const LANG: Lang = lang;
+
+/** Every string of one language (for tests and tools). */
+export function stringsOf(l: Lang): Readonly<Record<Key, string>> {
+  return STRINGS[l];
+}
+
+/** A number written the local way (100.000 / 100,000 / 100 000). */
+export function fmtNum(n: number, l: Lang = lang): string {
+  return n.toLocaleString(LOCALE_TAG[l]);
+}
+
+const COUNT_KEYS: Record<CountWord, [Key, Key]> = {
+  cat: ['catLeft', 'catsLeft'],
+  mistake: ['mistakeWord', 'mistakesWord'],
+  day: ['streak', 'streak'],
+};
+
+/** The word that goes after a count: "1 cat left", "3 cats left", "3 котика осталось". */
+export function countWord(n: number, word: CountWord, l: Lang = lang): string {
+  const forms = l === 'tr' || l === 'en' ? undefined : LOCALES[l].forms?.[word];
+  if (forms) {
+    const rule = new Intl.PluralRules(LOCALE_TAG[l]).select(n);
+    const form = forms[rule] ?? forms.other;
+    if (form) return form;
+  }
+  const [one, many] = COUNT_KEYS[word];
+  return STRINGS[l][n === 1 ? one : many];
+}
+
+/** A name given in Turkish and English, in the player's language (other languages come from the locale). */
+export function localName(kind: 'cats' | 'ranks', key: string | number, base: { tr: string; en: string }, l: Lang = lang): string {
+  if (l === 'tr' || l === 'en') return base[l];
+  const loc = LOCALES[l];
+  const name = kind === 'cats' ? loc.cats[key as string] : loc.ranks[key as number];
+  return name ?? base.en;
+}
 
 /** The "watch an ad" start of every rewarded offer's label, per language. */
-export const AD_PREFIX: Record<keyof typeof STRINGS, string> = { tr: '📺 Reklam izle, ', en: '📺 Watch ad, ' };
+export const AD_PREFIX: Record<Lang, string> = {
+  tr: '📺 Reklam izle, ',
+  en: '📺 Watch ad, ',
+  es: es.adPrefix,
+  pt: pt.adPrefix,
+  de: de.adPrefix,
+  fr: fr.adPrefix,
+  ru: ru.adPrefix,
+  id: id.adPrefix,
+};
 
 /** Labels of the offers that play a rewarded ad. */
 export const AD_OFFERS = [
@@ -384,9 +484,9 @@ export const AD_OFFERS = [
  * An ad offer's label. With Remove Ads there is no ad: the reward comes straight away, so the
  * "📺 Watch ad," part becomes a gift: "📺 Watch ad, +1 life" → "🎁 +1 life".
  */
-export function offerLabel(key: (typeof AD_OFFERS)[number], noAds: boolean, l: keyof typeof STRINGS = lang): string {
+export function offerLabel(key: (typeof AD_OFFERS)[number], noAds: boolean, l: Lang = lang): string {
   const text: string = STRINGS[l][key];
   if (!noAds || !text.startsWith(AD_PREFIX[l])) return text;
   const rest = text.slice(AD_PREFIX[l].length);
-  return '🎁 ' + rest.charAt(0).toLocaleUpperCase(l === 'tr' ? 'tr-TR' : 'en-US') + rest.slice(1);
+  return '🎁 ' + rest.charAt(0).toLocaleUpperCase(LOCALE_TAG[l]) + rest.slice(1);
 }

@@ -2,13 +2,14 @@ import '@fontsource/fredoka/latin-500.css';
 import '@fontsource/fredoka/latin-ext-500.css';
 import '@fontsource/fredoka/latin-600.css';
 import '@fontsource/fredoka/latin-ext-600.css';
+import nunitoCyrillic from '@fontsource/nunito/files/nunito-cyrillic-700-normal.woff2';
 import './style.css';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { GameState } from './core/game';
 import { BOSS_EVERY, INTRO, TOTAL_LEVELS, dailyLevel, generateLevel, kindFor } from './core/generator';
 import type { Cat, CatKind } from './core/types';
-import { AD_OFFERS, Key, LANG, offerLabel, t } from './i18n';
+import { AD_OFFERS, countWord, fmtNum, Key, LANG, localName, offerLabel, t } from './i18n';
 import { ads } from './platform/ads';
 import { haptics, sfx, vibrate } from './platform/audio';
 import { CATALOG, CatalogItem, HINT_COST, ProductId, item } from './platform/catalog';
@@ -43,7 +44,7 @@ haptics.enabled = data.vibration;
  */
 function openLegal(page: 'privacy-policy' | 'terms'): void {
   closeModal();
-  $<HTMLIFrameElement>('legal-frame').src = `legal/${page}.html${LANG === 'en' ? '#english' : ''}`;
+  $<HTMLIFrameElement>('legal-frame').src = `legal/${page}.html${LANG === 'tr' ? '' : '#english'}`;
   $('legal').classList.remove('hidden');
 }
 function closeLegal(): void {
@@ -52,7 +53,16 @@ function closeLegal(): void {
 }
 document.documentElement.lang = LANG;
 document.title = t('title');
+// Fredoka has no Cyrillic letters: they come from the rounded Nunito instead. One bold file serves
+// every weight so Russian text looks as chunky as Fredoka, and the browser only downloads it when
+// Cyrillic text is on screen (unicode-range).
+try {
+  document.fonts.add(new FontFace('PatiCyrillic', `url(${nunitoCyrillic})`, { weight: '100 900', unicodeRange: 'U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116' }));
+} catch {
+  /* old WebView without the FontFace API: system font */
+}
 document.querySelectorAll<HTMLElement>('[data-t]').forEach((el) => (el.textContent = t(el.dataset.t as Key)));
+document.querySelectorAll<HTMLElement>('[data-t-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.tAria as Key)));
 $('back-btn').innerHTML = icons.back;
 $('col-back').innerHTML = icons.back;
 $('ranks-back').innerHTML = icons.back;
@@ -70,7 +80,8 @@ const scene = new HomeScene($<HTMLCanvasElement>('home-scene'), (kind, coat) => 
 /** Blender-rendered collection portraits (scripts/blender/cats.py). */
 const PORTRAITS = import.meta.glob('./assets/cats/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const portrait = (id: string): string => PORTRAITS[`./assets/cats/${id}.webp`] ?? '';
-const catName = (c: CollectionCat): string => c.name[LANG];
+const catName = (c: CollectionCat): string => localName('cats', c.id, c.name);
+const rankName = (i: number): string => localName('ranks', i, RANKS[i].name);
 const RANK_ICONS = ['🐾', '🐱', '🧭', '✨', '🏅', '🦸', '🥇', '👑'];
 let state: GameState | null = null;
 let isDaily = false;
@@ -89,7 +100,7 @@ let levelStartedAt = 0;
 // ---------------------------------------------------------------- screens
 
 /** 100000 → "100.000" in Turkish, "100,000" in English. */
-const fmt = (n: number): string => n.toLocaleString(LANG === 'tr' ? 'tr-TR' : 'en-US');
+const fmt = (n: number): string => fmtNum(n);
 
 /** Levels past the official count are "Master Mode" so the advertised count stays honest. */
 function levelName(n: number): string {
@@ -121,7 +132,7 @@ function refreshHome(): void {
   $('cats-sub').textContent = canAdopt ? t('catsNew') : `${ownedCount}/${COLLECTION.length}`;
   $('cats-dot').classList.toggle('hidden', !canAdopt);
   const r = rankOf(data);
-  $('ranks-sub').textContent = `${RANK_ICONS[r.index] ?? '🎖'} ${r.rank.name[LANG]}`;
+  $('ranks-sub').textContent = `${RANK_ICONS[r.index] ?? '🎖'} ${rankName(r.index)}`;
   // Progress card: the bar fills towards the next boss, a goal that is always close.
   $('pc-level').textContent = n <= TOTAL_LEVELS ? `${levelName(n)} / ${fmt(TOTAL_LEVELS)}` : levelName(n);
   const toBoss = Math.ceil(n / BOSS_EVERY) * BOSS_EVERY - n;
@@ -130,7 +141,7 @@ function refreshHome(): void {
   const doneToday = data.dailyDone === todayKey();
   $('daily-label').textContent = doneToday ? t('dailyDone') : t('daily');
   const streakAlive = data.dailyDone === todayKey() || data.dailyDone === yesterdayKey();
-  $('streak-label').textContent = streakAlive && data.streak > 0 ? `🔥 ${data.streak} ${t('streak')}` : '';
+  $('streak-label').textContent = streakAlive && data.streak > 0 ? `🔥 ${data.streak} ${countWord(data.streak, 'day')}` : '';
   const giftReady = data.giftDay !== todayKey();
   $('gift-label').textContent = `🎁 ${t('gift')}`;
   $('gift-sub').textContent = giftReady ? t('giftReady') : t('giftTomorrow');
@@ -389,7 +400,7 @@ function renderProgress(): void {
   if (!state) return;
   const done = state.total - state.cats.size;
   $('progress-fill').style.width = `${(done / state.total) * 100}%`;
-  $('progress-label').textContent = `${state.cats.size} ${t(state.cats.size === 1 ? 'catLeft' : 'catsLeft')}`;
+  $('progress-label').textContent = `${state.cats.size} ${countWord(state.cats.size, 'cat')}`;
 }
 
 function renderHints(): void {
@@ -480,7 +491,7 @@ function finishWin(): void {
   const boss = state.level.kind === 'boss';
   const perfect = state.mistakes === 0;
   const secs = Math.round((performance.now() - levelStartedAt) / 1000);
-  const statsLine = `⏱ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} · ${state.mistakes} ${t(state.mistakes === 1 ? 'mistakeWord' : 'mistakesWord')}`;
+  const statsLine = `⏱ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} · ${state.mistakes} ${countWord(state.mistakes, 'mistake')}`;
   renderer.celebrate(boss || perfect);
   sfx.win(perfect);
   const rankBefore = rankOf(data).index;
@@ -507,7 +518,7 @@ function finishWin(): void {
   save(data);
   renderHints();
   const rankNow = rankOf(data);
-  const rankUp = rankNow.index > rankBefore ? t('newRank').replace('{name}', rankNow.rank.name[LANG]) : '';
+  const rankUp = rankNow.index > rankBefore ? t('newRank').replace('{name}', rankName(rankNow.index)) : '';
   const withRank = (text: string) => [rankUp, text].filter(Boolean).join('\n');
   const wonState = state;
   window.setTimeout(() => {
@@ -520,7 +531,7 @@ function finishWin(): void {
         { label: t('home'), run: goHome },
       ], statsLine);
     } else if (isDaily) {
-      const daily = [data.streak > 0 ? `🔥 ${data.streak} ${t('streak')}` : '', dailyBonus ? t('dailyStars').replace('{n}', String(dailyBonus)) : '']
+      const daily = [data.streak > 0 ? `🔥 ${data.streak} ${countWord(data.streak, 'day')}` : '', dailyBonus ? t('dailyStars').replace('{n}', String(dailyBonus)) : '']
         .filter(Boolean).join(' · ');
       openModal(art, t('winDaily'), withRank(daily), [
         { label: t('home'), primary: true, run: goHome },
@@ -1001,9 +1012,9 @@ function renderCollection(): void {
   $('col-stars').textContent = `⭐ ${fmt(balance)}`;
   const r = rankOf(data);
   $('rank-medal').textContent = RANK_ICONS[r.index] ?? '🎖';
-  $('rank-name').textContent = r.rank.name[LANG];
+  $('rank-name').textContent = rankName(r.index);
   $('rank-fill').style.width = `${Math.round(r.progress * 100)}%`;
-  $('rank-next').textContent = r.next ? t('rankNext').replace('{name}', r.next.name[LANG]).replace('{n}', fmt(r.next.stars)) : t('rankMax');
+  $('rank-next').textContent = r.next ? t('rankNext').replace('{name}', rankName(r.index + 1)).replace('{n}', fmt(r.next.stars)) : t('rankMax');
   const ownedCount = COLLECTION.filter((c) => isOwned(data, c)).length;
   const stat = (v: string, k: Key) => `<div><b>${v}</b><span>${t(k)}</span></div>`;
   $('col-stats').innerHTML = stat(fmt(data.level - 1), 'statLevels') + stat(fmt(earnedStars(data)), 'statStars') +
@@ -1110,16 +1121,16 @@ function renderRanks(): void {
   $('ranks-stars').textContent = `⭐ ${fmt(spendableStars(data))}`;
   const r = rankOf(data);
   $('rk-medal').textContent = RANK_ICONS[r.index] ?? '🎖';
-  $('rk-name').textContent = r.rank.name[LANG];
+  $('rk-name').textContent = rankName(r.index);
   $('rk-fill').style.width = `${Math.round(r.progress * 100)}%`;
-  $('rk-next').textContent = r.next ? t('rankNext').replace('{name}', r.next.name[LANG]).replace('{n}', fmt(r.next.stars)) : t('rankMax');
+  $('rk-next').textContent = r.next ? t('rankNext').replace('{name}', rankName(r.index + 1)).replace('{n}', fmt(r.next.stars)) : t('rankMax');
   const earned = earnedStars(data);
   // highest rung on top, like a real ladder
   $('rank-ladder').innerHTML = RANKS.map((rk, i) => {
     const cls = i === r.index ? 'current' : i < r.index ? 'done' : 'locked';
     const sub = i === r.index ? `<small>${t('youAreHere')} · ⭐ ${fmt(earned)}</small>` : '';
     const right = i < r.index ? '✓' : i === r.index ? '' : `⭐ ${fmt(rk.stars)}`;
-    return `<li class="rung ${cls}"><span class="rung-icon">${RANK_ICONS[i] ?? '🎖'}</span><span class="rung-name">${rk.name[LANG]}${sub}</span><span class="rung-stars">${right}</span></li>`;
+    return `<li class="rung ${cls}"><span class="rung-icon">${RANK_ICONS[i] ?? '🎖'}</span><span class="rung-name">${rankName(i)}${sub}</span><span class="rung-stars">${right}</span></li>`;
   }).reverse().join('');
 }
 

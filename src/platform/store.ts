@@ -28,7 +28,7 @@ class TestStore implements Store {
   private n = 0;
   async init(): Promise<void> {}
   price(id: ProductId): string {
-    return item(id).shownPrice[LANG];
+    return item(id).shownPrice[LANG === 'tr' ? 'tr' : 'en'];
   }
   async buy(): Promise<BuyResult> {
     return { status: 'ok', token: `test-${Date.now()}-${this.n++}` };

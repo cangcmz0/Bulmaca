@@ -549,7 +549,7 @@ export function drawSleepy(ctx: CanvasRenderingContext2D, coat: Coat, x: number,
     ctx.globalAlpha = Math.sin(zp * Math.PI);
     ctx.fillStyle = '#ffffff';
     ctx.strokeStyle = OUTLINE;
-    ctx.font = `700 ${Math.max(10, s * (0.13 + zp * 0.1))}px Fredoka, system-ui, sans-serif`;
+    ctx.font = `700 ${Math.max(10, s * (0.13 + zp * 0.1))}px Fredoka, PatiCyrillic, system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.lineWidth = Math.max(2, s * 0.03);
     const zx = s * (-0.02 + zp * 0.16), zy = -s * (0.2 + zp * 0.22);

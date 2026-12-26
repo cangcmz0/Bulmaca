@@ -94,6 +94,14 @@ Testçiler oyunu kolay buldu. Zorluk her aralıkta yükseldi, artış ilk bölü
 - Özel kediler daha erken geliyor: fırıldak 4., uykucu 10., korkak 17. seviyede.
 - Süre sınırı: zor ve boss seviyelerde 12. seviyeden, normal seviyelerde 100. seviyeden itibaren var. Kedi başına süre 4.0 sn'den başlıyor.
 
+## ✅ v1.6.0: 8 dil
+- Oyun Türkçe ve İngilizceye ek olarak İspanyolca, Portekizce (Brezilya), Almanca, Fransızca, Rusça ve Endonezce konuşuyor. Telefonun dili neyse oyun o dilde açılıyor; bilinmeyen dillerde İngilizce.
+- Kedi ve rütbe isimleri de çevrildi. Rusçada sayıdan sonra doğru çoğul ekleri var (1 котик, 3 котика, 5 котиков).
+- Fredoka yazı tipinde Kiril harfleri olmadığı için Rusça harfler yuvarlak Nunito'yla gösteriliyor.
+- Mağaza sayfası 6 yeni dilde: `store/listing-languages.md`.
+- `scripts/qa-langs.cjs`: 8 dilde ana ekranları açıp taşan yazı, Türkçe kalan metin ve sayfa hatası arıyor.
+- Gece odalarında koleksiyondaki sarı "yıldız kazan" düğmesinin yazısı soluk görünüyordu, düzeltildi.
+
 ## ✅ v1.5.8: Test kullanıcısı geri bildirimleri
 - **Fırıldak kedi yenilendi:** her kaçışta 90° dönmeye devam ediyor, ayrıca kendisi kaçarken rüzgârı yanındaki (üst, alt, sağ, sol) kedileri 90° çeviriyor. Ne zaman kaçırılacağı artık bir karar. Çözücü bunu hesaba katıyor ve çıkmaz durumları hızlıca ispatlıyor (gevşetilmiş kural testi). Üretici de bilinen kazanan sırayı koruyarak yönleri ayarlıyor.
 - **Boss:** her 8 seviyede bir (eskiden 10). İki dalga var: önce zor boyutunda bir tahta, ardından asıl boss tahtası ("2. Dalga!"). Canlar ve hatalar dalgadan dalgaya taşınıyor; 2. dalgada kaybeden oyuncu oradan yeniden başlıyor. Ödül 2 ipucu + 15 ⭐, reklamla 3 katı.

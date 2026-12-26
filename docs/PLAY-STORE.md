@@ -7,9 +7,9 @@ Oyun teknik olarak hazır. Bu rehber, Play Console'da senin yapman gereken adım
 | | Durum |
 |---|---|
 | Hedef API | Android 16 (API 36), Play'in şu anki kuralı |
-| Paket | `release/Patikac-1.5.9.aab`, yükleme anahtarıyla imzalı |
+| Paket | `release/Patikac-1.6.0.aab`, yükleme anahtarıyla imzalı |
 | Paket adı | `com.patikac.game` (ilk yüklemeden sonra **asla değişmez**) |
-| Sürüm | 1.5.9 (versionCode 27) |
+| Sürüm | 1.6.0 (versionCode 28) |
 | Reklam | AdMob ödüllü ve geçiş reklamları, Google'ın AB onay formuyla birlikte. **Şimdilik test kimlikleriyle geliyor.** |
 | Satın alma | Google Play Billing 9.1: 5 ürün, oyun içi mağaza ve satın alımların geri yüklenmesi |
 | Simge, açılış ekranı, mağaza görselleri | `store/` klasöründe |
@@ -127,26 +127,55 @@ Satın alımları Google Play kendisi işliyor. Oyun satın alma bilgisini bir s
 ## 6. Kapalı test (14 günlük sayaç)
 1. **Test → Kapalı test → Kanal oluştur**.
 2. Test kullanıcıları: en az **12 kişinin** Gmail adresini ekle (aile, arkadaş, test grupları).
-3. **Yeni sürüm oluştur → `release/Patikac-1.5.9.aab` dosyasını yükle**.
+3. **Yeni sürüm oluştur → `release/Patikac-1.6.0.aab` dosyasını yükle**.
    - İlk yüklemede **Play Uygulama İmzalama**'yı kabul et (önerilen). Google son imzayı kendisi atar, bizim anahtarımız yükleme anahtarı olarak kalır.
-   - Sürüm notu (1.5.9 için, Play'in `<dil>` etiketli kutusuna yapıştır):
+   - Sürüm notu (1.6.0 için, Play'in `<dil>` etiketli kutusuna yapıştır). Play yalnızca mağaza sayfasında olan dillerin notunu kabul eder: önce `store/listing-languages.md` içindeki çevirileri ekle, sonra bu notu yapıştır.
      ```
      <tr-TR>
-     • Daha zorlu bulmacalar: ilk bölümden sonuncuya kadar zorluk kademeli olarak arttı
-     • Fırıldak kedi 4. bölümde geliyor, yanlış sırayla kaçırmak daha çok kıstırıyor
-     • Süreli bölümler daha erken başlıyor
-     • Fırıldak kedi yenilendi: kaçarken yanındaki kedileri de 90° çeviriyor
-     • Boss seviyeleri 2 dalga, ödül 2 ipucu + 15 yıldız
-     • Yeni kedi tanıtımları animasyonlu, uykucu kedi yeniden çizildi
+     • Oyun artık 8 dilde: Türkçe, İngilizce, İspanyolca, Portekizce, Almanca, Fransızca, Rusça ve Endonezce
+     • Telefonun dili neyse oyun o dilde açılır
+     • Gece odalarında soluk görünen düğme yazısı düzeltildi
      </tr-TR>
      <en-US>
-     • Tougher puzzles: difficulty now ramps up step by step from the first level to the last
-     • Spinner cats arrive at level 4, and a wrong order corners you more often
-     • Timed levels start earlier
-     • Spinner cat reworked: when it escapes, it turns the cats next to it 90°
-     • Boss levels come in 2 waves, prize: 2 hints + 15 stars
-     • Animated new-cat intros, sleepy cat redrawn
+     • Patikaç now speaks 8 languages: Turkish, English, Spanish, Portuguese, German, French, Russian and Indonesian
+     • The game opens in your phone's language
+     • Fixed a faded button label in night rooms
      </en-US>
+     <es-ES>
+     • Patikaç ya está en 8 idiomas, incluido el español
+     • El juego se abre en el idioma de tu teléfono
+     • Corregido un texto de botón poco visible en las habitaciones nocturnas
+     </es-ES>
+     <es-419>
+     • Patikaç ya está en 8 idiomas, incluido el español
+     • El juego se abre en el idioma de tu teléfono
+     • Corregido un texto de botón poco visible en las habitaciones nocturnas
+     </es-419>
+     <pt-BR>
+     • Patikaç agora está em 8 idiomas, incluindo português
+     • O jogo abre no idioma do seu celular
+     • Corrigido um texto de botão apagado nos cenários noturnos
+     </pt-BR>
+     <de-DE>
+     • Patikaç gibt es jetzt in 8 Sprachen, auch auf Deutsch
+     • Das Spiel startet in der Sprache deines Handys
+     • Blasse Schrift auf einer Schaltfläche in Nachtzimmern behoben
+     </de-DE>
+     <fr-FR>
+     • Patikaç est maintenant disponible en 8 langues, dont le français
+     • Le jeu s'ouvre dans la langue de ton téléphone
+     • Correction d'un texte de bouton peu lisible dans les pièces de nuit
+     </fr-FR>
+     <ru-RU>
+     • Patikaç теперь на 8 языках, включая русский
+     • Игра открывается на языке твоего телефона
+     • Исправлен бледный текст кнопки в ночных комнатах
+     </ru-RU>
+     <id>
+     • Patikaç kini tersedia dalam 8 bahasa, termasuk Bahasa Indonesia
+     • Game terbuka dalam bahasa ponselmu
+     • Memperbaiki teks tombol yang pudar di ruangan malam
+     </id>
      ```
 4. İncelemeye gönder. Onay gelince test kullanıcılarına katılım linkini gönder. **12 kişi katılıp 14 gün boyunca kalmalı.** Arada oynamaları ve geri bildirim vermeleri iyi olur, Google etkileşime de bakıyor.
 5. 14 gün dolunca **Production erişimi için başvur**. Formun cevapları: `store/production-access.md` (test raporundaki önerilerin hepsi 1.5.6'da, ikinci test kullanıcısının geri bildirimleri 1.5.8'de yapıldı).

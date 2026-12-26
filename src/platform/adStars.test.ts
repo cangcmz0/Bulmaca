@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { adStarsLeft, freeHintsLeft, grantAdStars, takeFreeHints } from './adStars';
-import { AD_OFFERS, offerLabel } from '../i18n';
+import { AD_OFFERS, LANGS, offerLabel } from '../i18n';
 import { MONET, pacing } from './monetization';
 
 describe('ad stars', () => {
@@ -27,13 +27,13 @@ describe('remove ads', () => {
     expect(freeHintsLeft(d, '2026-12-11')).toBe(MONET.noAdsFreeHintsPerDay);
   });
 
-  it('turns every "watch an ad" offer into a gift, in both languages', () => {
-    for (const l of ['tr', 'en'] as const) {
+  it('turns every "watch an ad" offer into a gift, in every language', () => {
+    for (const l of LANGS) {
       for (const k of AD_OFFERS) {
         expect(offerLabel(k, false, l)).toMatch(/^📺 /);
         const free = offerLabel(k, true, l);
         expect(free).toMatch(/^🎁 \S/);
-        expect(free).not.toMatch(/📺|reklam|ad\b/i);
+        expect(free).not.toMatch(/📺|reklam|ad\b|anuncio|anúncio|werbung|\bpub\b|реклам|iklan/i);
       }
     }
     expect(offerLabel('watchLife', true, 'tr')).toBe('🎁 +1 can');

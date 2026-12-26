@@ -1,6 +1,6 @@
 # Mağaza sayfası metinleri
 
-Play Console → **Büyüme → Mağaza varlığı → Ana mağaza girişi**. Varsayılan dil Türkçe (tr-TR) olsun, İngilizce'yi "Çeviri ekle" ile ekle.
+Play Console → **Büyüme → Mağaza varlığı → Ana mağaza girişi**. Varsayılan dil Türkçe (tr-TR) olsun, İngilizce'yi "Çeviri ekle" ile ekle. İspanyolca, Portekizce, Almanca, Fransızca, Rusça ve Endonezce metinler `listing-languages.md` dosyasında.
 
 ---
 

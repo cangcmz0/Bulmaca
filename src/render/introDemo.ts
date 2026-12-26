@@ -81,7 +81,7 @@ function finger(ctx: CanvasRenderingContext2D, x: number, y: number, press: numb
 
 function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color = '#4a3530'): void {
   ctx.save();
-  ctx.font = '700 30px Fredoka, system-ui, sans-serif';
+  ctx.font = '700 30px Fredoka, PatiCyrillic, system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineWidth = 6;
